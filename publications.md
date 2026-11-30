@@ -67,7 +67,7 @@ Bergen, B. K., Lindsay, S., Matlock, T., & Narayanan, S. (2007). Spatial and lin
 
 ## Under review
 
-Lucas, A. P., O'Connor, R. J., Riggs, K. J., & Lindsay, S. (2026). Tracking the integration of novel words into the mental lexicon: Evidence from mouse movement trajectories. Manuscript under review at *Memory & Cognition*. [PDF]({{ '/papers/Lucas_et_al_2026_novel_words_mouse_tracking.pdf' | relative_url }}) · [PsyArXiv](https://osf.io/preprints/psyarxiv/t5cuh_v1/) · [Data and code](https://osf.io/dbyz9/).
+Lucas, A. P., O'Connor, R. J., Riggs, K. J., & Lindsay, S. (2026). Tracking the integration of novel words into the mental lexicon: Evidence from mouse movement trajectories. Manuscript under review at *Memory & Cognition*. [PDF]({{ '/papers/Lucas_et_al_2026_novel_words_mouse_tracking.pdf' | relative_url }}) · [PsyArXiv](https://osf.io/preprints/psyarxiv/t5cuh_v1/) · [OSF](https://osf.io/dbyz9/).
 
 Roberts, T. E., Richards, B., Skarratt, P. A., Fischer, M. H., & Lindsay, S. (Under review). Respiratory phase and visuospatial attention: A replication and extension. *Manuscript under review*. [PDF]({{ '/papers/Roberts_et_al_2026_respiratory_phase_visuospatial_attention.pdf' | relative_url }}) · [PsyArXiv](https://osf.io/preprints/psyarxiv/n5ha3_v1).
 
@@ -75,4 +75,4 @@ Terry, J., et al. (Under review). The fault in our STARS: International evidence
 
 Lindsay, S., & Wibroe, J. (Under review). No evidence that overnight sleep improves associative inference. *Manuscript under review*. [PsyArXiv](https://osf.io/preprints/psyarxiv/836jh_v1/).
 
-Richards, B., Skarratt, P., Holle, H., & Lindsay, S. (Under review). Stage 2 pre-registered report manuscript: The impact of oral and nasal breathing on visual search performance: A pre-registered replication and extension. *Manuscript under review*. [Data, materials and analysis scripts (OSF)](https://osf.io/awu5q/).
+Richards, B., Skarratt, P., Holle, H., & Lindsay, S. (Under review). Stage 2 pre-registered report manuscript: The impact of oral and nasal breathing on visual search performance: A pre-registered replication and extension. *Manuscript under review*. [OSF](https://osf.io/awu5q/).
