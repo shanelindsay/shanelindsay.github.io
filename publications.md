@@ -75,4 +75,4 @@ Terry, J., et al. (Under review). The fault in our STARS: The Statistics Anxiety
 
 Lindsay, S., & Wibroe, J. (Under review). No evidence that overnight sleep improves associative inference. *Manuscript under review*. [PsyArXiv](https://osf.io/preprints/psyarxiv/836jh_v1/).
 
-Richards, B., Skarratt, P., Holle, H., & Lindsay, S. (Under review). Stage 2 pre-registered report manuscript: The impact of oral and nasal breathing on visual search performance: A pre-registered replication and extension. *Manuscript under review*.
+Richards, B., Skarratt, P., Holle, H., & Lindsay, S. (Under review). Stage 2 pre-registered report manuscript: The impact of oral and nasal breathing on visual search performance: A pre-registered replication and extension. *Manuscript under review*. [Data, materials and analysis scripts (OSF)](https://osf.io/awu5q/).
