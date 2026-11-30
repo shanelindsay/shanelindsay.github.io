@@ -24,7 +24,7 @@ We combine laboratory experiments and large neuroimaging and physiological cohor
 ## Lab outputs and theses
 
 - Richards, B., Holle, H., &amp; Lindsay, S. (2025). [Does oral breathing disrupt memory consolidation during waking rest? A registered report](https://doi.org/10.1177/17470218251328994). *Quarterly Journal of Experimental Psychology*.
-- Roberts, T. E., Richards, B., Skarratt, P. A., Fischer, M. H., &amp; Lindsay, S. (2026). [Respiratory phase and visuospatial attention: A replication and extension](https://osf.io/preprints/psyarxiv/n5ha3_v1). *PsyArXiv*.
+- Roberts, T. E., Richards, B., Skarratt, P. A., Fischer, M. H., &amp; Lindsay, S. (2026). [Respiratory phase and visuospatial attention: A replication and extension](https://osf.io/n5ha3). *PsyArXiv*.
 - Richards, B., Skarratt, P., Holle, H., &amp; Lindsay, S. (under review). *The impact of oral and nasal breathing on visual search performance: A pre registered replication and extension*.
 - **Bethanie Richards** (PhD, 2025). [*The Influence of Breathing Pathway on Cognitive Processes*](https://hull-repository.worktribe.com/output/5461944).
 - **Timothy Roberts** (MRes, 2026). [*The Influence of Respiratory Cycles on Visuospatial Attention*](https://hull-repository.worktribe.com/output/5679057/the-influence-of-respiratory-cycles-on-visuospatial-attention).

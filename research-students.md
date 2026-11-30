@@ -24,7 +24,7 @@ published: true
 
 ## Masters supervision
 
-- **Timothy Roberts** (2025–2026). MRes. [*The Influence of Respiratory Cycles on Visuospatial Attention*](https://hull-repository.worktribe.com/output/5679057/the-influence-of-respiratory-cycles-on-visuospatial-attention) · [Preprint](https://osf.io/preprints/psyarxiv/n5ha3_v1).
+- **Timothy Roberts** (2025–2026). MRes. [*The Influence of Respiratory Cycles on Visuospatial Attention*](https://hull-repository.worktribe.com/output/5679057/the-influence-of-respiratory-cycles-on-visuospatial-attention) · [Preprint](https://osf.io/n5ha3).
 - **Alfie Hunt** (2019–2021). MSc by Thesis. *The Impact of Breathing Phase on Encoding, Memory, and Oculomotor Activity*.
 - **Rob Nightingale** (2017–2018). MRes. [*Interference Effects of Novel Word-Object Learning on Visual Perception*](https://escholarship.org/uc/item/0b3118pc).
 
