@@ -1,0 +1,5 @@
+---
+layout: null
+permalink: /explainers/recovering-repeated-measures-correlations/recovering-repeated-measures-correlations.qmd
+---
+{% include_relative _workbooks/recovering-repeated-measures-correlations.qmd %}

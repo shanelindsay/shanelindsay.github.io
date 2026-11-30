@@ -1,0 +1,1475 @@
+---
+title: "Recovering Unreported Within-Participant Correlations"
+subtitle: "A practical guide using paired t tests, one-df F tests, and effect-size ratios"
+author: "Shane Lindsay"
+abstract: |
+  Repeated-measures studies often report condition means, condition SDs, the paired sample size, and a paired $t$ or one-degree-of-freedom $F$ statistic, while omitting the within-participant correlation and the SD of the difference scores. Both omitted quantities are recoverable, because the reported test statistic already contains the variability of the paired differences. This guide derives recovery from the difference-score SD, the paired $t$, the equivalent one-df $F$, exact $p$ values, standard errors, confidence intervals, and the ratio of the effect sizes $d_{av}$ and $d_z$, including a simple equal-SD shortcut and its unequal-SD generalisation. A worked example with published reaction-time data shows the exact routes agreeing with the direct calculation and the effect of approximating the condition SDs as equal, and a $t$-ratio identity displays the correlation as the precision gained by respecting the pairing. The framework extends to a contrast-equivalent common correlation for any one-df repeated-measures contrast, including fully within-participant interactions. Diagnostics distinguish admissible reconstructions from rounding artefacts and incompatible summaries, and reporting recommendations for primary researchers close the guide.
+format:
+  html:
+    toc: true
+    embed-resources: true
+    code-fold: false
+    code-overflow: wrap
+execute:
+  echo: false
+  warning: false
+  message: false
+references:
+- id: lindsay2026onecorrelation
+  type: manuscript
+  author:
+  - family: Lindsay
+    given: Shane
+  issued:
+    date-parts: [[2026]]
+  title: Why a Single Correlation Misstates Effect Variance in Within-Participant Designs
+  genre: Unpublished manuscript
+  publisher: University of Hull
+- DOI: 10.1037/1082-989X.2.4.315
+  author:
+  - family: Abelson
+    given: Robert P.
+  - family: Prentice
+    given: Deborah A.
+  container-title: Psychological Methods
+  id: abelsonPrentice1997
+  issue: '4'
+  issued:
+    date-parts:
+    - - 1997
+  page: 315-328
+  title: Contrast tests of interaction hypotheses
+  type: article-journal
+  volume: '2'
+- DOI: 10.1348/000712608X377117
+  author:
+  - family: Baguley
+    given: Thom
+  container-title: British Journal of Psychology
+  id: baguley2009
+  issue: '3'
+  issued:
+    date-parts:
+    - - 2009
+  page: 603-617
+  title: 'Standardized or simple effect size: What should be reported?'
+  title-short: Standardized or simple effect size
+  type: article-journal
+  volume: '100'
+- DOI: 10.1037/1082-989X.1.2.170
+  author:
+  - family: Dunlap
+    given: William P.
+  - family: Cortina
+    given: Jose M.
+  - family: Vaslow
+    given: Joel B.
+  - family: Burke
+    given: Michael J.
+  container-title: Psychological Methods
+  id: dunlapEtAl1996
+  issue: '2'
+  issued:
+    date-parts:
+    - - 1996
+  page: 170-177
+  title: Meta-analysis of experiments with matched groups or repeated measures designs
+  type: article-journal
+  volume: '1'
+- DOI: 10.20982/tqmp.14.4.p242
+  author:
+  - family: Goulet-Pelletier
+    given: Jean-Christophe
+  - family: Cousineau
+    given: Denis
+  container-title: The Quantitative Methods for Psychology
+  id: gouletPelletierCousineau2018
+  issue: '4'
+  issued:
+    date-parts:
+    - - 2018
+  page: 242-265
+  title: 'A review of effect sizes and their confidence intervals, part I: The Cohen’s
+    d family'
+  title-short: A review of effect sizes and their confidence intervals, part I
+  type: article-journal
+  volume: '14'
+- DOI: 10.1111/bmsp.12296
+  author:
+  - family: Hedges
+    given: Larry V.
+  - family: Tipton
+    given: Elizabeth
+  - family: Zejnullahi
+    given: R.
+  - family: Diaz
+    given: Kenya G.
+  container-title: British Journal of Mathematical and Statistical Psychology
+  id: hedgesEtAl2023
+  issue: '2'
+  issued:
+    date-parts:
+    - - 2023
+  page: 259-282
+  title: Effect sizes in ANCOVA and difference-in-differences designs
+  type: article-journal
+  volume: '76'
+- DOI: 10.1002/sim.10114
+  author:
+  - family: Hopkins
+    given: Will G.
+  - family: Rowlands
+    given: David S.
+  container-title: Statistics in Medicine
+  id: hopkinsRowlands2024
+  issue: '16'
+  issued:
+    date-parts:
+    - - 2024
+  page: 3092-3108
+  title: Standardization and other approaches to meta-analyze differences in means
+  type: article-journal
+  volume: '43'
+- DOI: 10.1037/a0028086
+  author:
+  - family: Kelley
+    given: Ken
+  - family: Preacher
+    given: Kristopher J.
+  container-title: Psychological Methods
+  id: kelleyPreacher2012
+  issue: '2'
+  issued:
+    date-parts:
+    - - 2012
+  page: 137-152
+  title: On effect size
+  type: article-journal
+  volume: '17'
+- DOI: 10.3389/fpsyg.2013.00863
+  author:
+  - family: Lakens
+    given: Daniël
+  container-title: Frontiers in Psychology
+  id: lakens2013
+  issued:
+    date-parts:
+    - - 2013
+  page: '863'
+  title: 'Calculating and reporting effect sizes to facilitate cumulative science:
+    A practical primer for t tests and ANOVAs'
+  title-short: Calculating and reporting effect sizes to facilitate cumulative science
+  type: article-journal
+  volume: '4'
+- DOI: 10.1177/2515245920951503
+  author:
+  - family: Lakens
+    given: Daniël
+  - family: Caldwell
+    given: Aaron R.
+  container-title: Advances in Methods and Practices in Psychological Science
+  id: lakensCaldwell2021
+  issue: '1'
+  issued:
+    date-parts:
+    - - 2021
+  page: '2515245920951503'
+  title: Simulation-based power analysis for factorial analysis of variance designs
+  type: article-journal
+  volume: '4'
+- DOI: 10.3758/s13428-022-01902-8
+  author:
+  - family: Langenberg
+    given: Benedikt
+  - family: Janczyk
+    given: Markus
+  - family: Koob
+    given: Valentin
+  - family: Kliegl
+    given: Reinhold
+  - family: Mayer
+    given: Axel
+  container-title: Behavior Research Methods
+  id: langenbergEtAl2023
+  issue: '5'
+  issued:
+    date-parts:
+    - - 2023
+  page: 2467-2484
+  title: A tutorial on using the paired t test for power calculations in repeated
+    measures ANOVA with interactions
+  type: article-journal
+  volume: '55'
+- DOI: 10.1037/1082-989X.7.1.105
+  author:
+  - family: Morris
+    given: Scott B.
+  - family: DeShon
+    given: Richard P.
+  container-title: Psychological Methods
+  id: morrisDeShon2002
+  issue: '1'
+  issued:
+    date-parts:
+    - - 2002
+  page: 105-125
+  title: Combining effect size estimates in meta-analysis with repeated measures and
+    independent-groups designs
+  type: article-journal
+  volume: '7'
+- DOI: 10.1111/1467-9280.00287
+  author:
+  - family: Rosnow
+    given: Ralph L.
+  - family: Rosenthal
+    given: Robert
+  - family: Rubin
+    given: Donald B.
+  container-title: Psychological Science
+  id: rosnowEtAl2000
+  issue: '6'
+  issued:
+    date-parts:
+    - - 2000
+  page: 446-453
+  title: Contrasts and correlations in effect-size estimation
+  type: article-journal
+  volume: '11'
+- DOI: 10.1177/25152459231178728
+  author:
+  - family: Sommet
+    given: Nicolas
+  - family: Weissman
+    given: David L.
+  - family: Cheutin
+    given: Nicolas
+  - family: Elliot
+    given: Andrew J.
+  container-title: Advances in Methods and Practices in Psychological Science
+  id: sommetEtAl2023
+  issue: '3'
+  issued:
+    date-parts:
+    - - 2023
+  page: '25152459231178728'
+  title: How many participants do I need to test an interaction? Conducting an appropriate
+    power analysis and achieving sufficient power to detect an interaction
+  type: article-journal
+  volume: '6'
+- DOI: 10.1177/0013164416668950
+  author:
+  - family: Wiens
+    given: Stefan
+  - family: Nilsson
+    given: Mats E.
+  container-title: Educational and Psychological Measurement
+  id: wiensNilsson2017
+  issue: '4'
+  issued:
+    date-parts:
+    - - 2017
+  page: 690-715
+  title: 'Performing contrast analysis in factorial designs: From NHST to confidence
+    intervals and beyond'
+  title-short: Performing contrast analysis in factorial designs
+  type: article-journal
+  volume: '77'
+- DOI: 10.3758/BRM.41.4.1149
+  author:
+  - family: Faul
+    given: Franz
+  - family: Erdfelder
+    given: Edgar
+  - family: Buchner
+    given: Axel
+  - family: Lang
+    given: Albert-Georg
+  container-title: Behavior Research Methods
+  id: faulEtAl2009
+  issue: '4'
+  issued:
+    date-parts:
+    - - 2009
+  page: 1149-1160
+  title: 'Statistical power analyses using G*Power 3.1: Tests for correlation and
+    regression analyses'
+  title-short: Statistical power analyses using G*Power 3.1
+  type: article-journal
+  volume: '41'
+- DOI: 10.5334/joc.72
+  author:
+  - family: Brysbaert
+    given: Marc
+  container-title: Journal of Cognition
+  id: brysbaert2019
+  issue: '1'
+  issued:
+    date-parts:
+    - - 2019
+  page: '16'
+  title: How many participants do we have to include in properly powered experiments?
+    A tutorial of power analysis with reference tables
+  type: article-journal
+  volume: '2'
+- DOI: 10.1016/0895-4356(92)90054-Q
+  author:
+  - family: Follmann
+    given: Dean
+  - family: Elliott
+    given: Paul
+  - family: Suh
+    given: Il
+  - family: Cutler
+    given: Jeffrey
+  container-title: Journal of Clinical Epidemiology
+  id: follmannEtAl1992
+  issue: '7'
+  issued:
+    date-parts:
+    - - 1992
+  page: 769-773
+  title: Variance imputation for overviews of clinical trials with continuous response
+  type: article-journal
+  volume: '45'
+- URL: https://training.cochrane.org/handbook/current/chapter-06
+  author:
+  - family: Higgins
+    given: Julian P. T.
+  - family: Li
+    given: Tianjing
+  - family: Deeks
+    given: Jonathan J.
+  container-title: Cochrane handbook for systematic reviews of interventions
+  edition: Version 6.5
+  id: cochraneHandbook2024
+  issued:
+    date-parts:
+    - - 2024
+  publisher: Cochrane
+  title: Choosing effect measures and computing estimates of effect
+  type: chapter
+- DOI: 10.1348/000711000159150
+  author:
+  - family: Morris
+    given: Scott B.
+  container-title: British Journal of Mathematical and Statistical Psychology
+  id: morris2000
+  issue: '1'
+  issued:
+    date-parts:
+    - - 2000
+  page: 17-29
+  title: Distribution of the standardized mean change effect size for meta-analysis
+    on repeated measures
+  type: article-journal
+  volume: '53'
+- DOI: 10.1177/25152459231217238
+  author:
+  - family: Skvarc
+    given: David R.
+  - family: Fuller-Tyszkiewicz
+    given: Matthew
+  container-title: Advances in Methods and Practices in Psychological Science
+  id: skvarcFullerTyszkiewicz2024
+  issue: '1'
+  issued:
+    date-parts:
+    - - 2024
+  page: '25152459231217238'
+  title: 'Calculating repeated-measures meta-analytic effects for continuous outcomes:
+    A tutorial on pretest–posttest-controlled designs'
+  title-short: Calculating repeated-measures meta-analytic effects for continuous
+    outcomes
+  type: article-journal
+  volume: '7'
+- author:
+  - family: Cohen
+    given: Jacob
+  edition: '2'
+  id: cohen1988
+  issued:
+    date-parts:
+    - - 1988
+  publisher: Lawrence Erlbaum Associates
+  title: Statistical power analysis for the behavioral sciences
+  type: book
+- DOI: 10.1002/9780470743386
+  author:
+  - family: Borenstein
+    given: Michael
+  - family: Hedges
+    given: Larry V.
+  - family: Higgins
+    given: Julian P. T.
+  - family: Rothstein
+    given: Hannah R.
+  id: borensteinEtAl2009
+  issued:
+    date-parts:
+    - - 2009
+  publisher: Wiley
+  title: Introduction to meta-analysis
+  type: book
+- DOI: 10.1037/amp0000191
+  author:
+  - family: Appelbaum
+    given: Mark
+  - family: Cooper
+    given: Harris
+  - family: Kline
+    given: Rex B.
+  - family: Mayo-Wilson
+    given: Evan
+  - family: Nezu
+    given: Arthur M.
+  - family: Rao
+    given: Stephen M.
+  container-title: American Psychologist
+  id: appelbaumEtAl2018
+  issue: '1'
+  issued:
+    date-parts:
+    - - 2018
+  page: 3-25
+  title: 'Journal article reporting standards for quantitative research in psychology:
+    The APA Publications and Communications Board task force report'
+  title-short: Journal article reporting standards for quantitative research in psychology
+  type: article-journal
+  volume: '73'
+- URL: https://matthewbjane.quarto.pub/pre-post-correlations/
+  author:
+  - family: Jané
+    given: Matthew B.
+  - family: Harlow
+    given: Tylor J.
+  - family: Khu
+    given: Enrico C.
+  - family: Shah
+    given: Saachi
+  - family: Gould
+    given: Alexander T.
+  - family: Veiner
+    given: Ella
+  - family: Kuo
+    given: Yuan-Jen
+  - family: Hsu
+    given: Chen-Wei
+  - family: Johnson
+    given: Blair T.
+  id: janeEtAl2024
+  issued:
+    date-parts:
+    - - 2024
+  publisher: Open online manuscript
+  title: Extracting pre-post correlations for meta-analyses of repeated measures designs
+  type: ''
+---
+
+```{r setup}
+#| include: false
+# Recovering omitted repeated-measures correlations
+#
+# These helpers invert familiar paired-data identities. They are intended for
+# transparent reconstruction from compatible published summaries, with the
+# result described as an implied correlation when the raw paired data are not
+# available.
+
+.assert_finite_scalar <- function(x, name) {
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x)) {
+    stop(name, " must be one finite numeric value.", call. = FALSE)
+  }
+  unname(x)
+}
+
+.assert_positive_scalar <- function(x, name) {
+  x <- .assert_finite_scalar(x, name)
+  if (x <= 0) {
+    stop(name, " must be greater than zero.", call. = FALSE)
+  }
+  x
+}
+
+.correlation_status <- function(r, tolerance = 1e-6) {
+  tolerance <- .assert_positive_scalar(tolerance, "tolerance")
+  if (r < -1 - tolerance || r > 1 + tolerance) {
+    "incompatible summaries"
+  } else if (r < -1 || r > 1) {
+    "rounding boundary"
+  } else {
+    "admissible"
+  }
+}
+
+#' Difference-score SD implied by two marginal SDs and their correlation
+paired_difference_sd <- function(sd_1, sd_2, r) {
+  sd_1 <- .assert_positive_scalar(sd_1, "sd_1")
+  sd_2 <- .assert_positive_scalar(sd_2, "sd_2")
+  r <- .assert_finite_scalar(r, "r")
+  if (r < -1 || r > 1) {
+    stop("r must lie between -1 and 1.", call. = FALSE)
+  }
+  variance <- sd_1 ^ 2 + sd_2 ^ 2 - 2 * r * sd_1 * sd_2
+  sqrt(max(variance, 0))
+}
+
+#' Recover a paired correlation from marginal and difference-score SDs
+recover_paired_r_from_sd_difference <- function(sd_1, sd_2, sd_difference) {
+  sd_1 <- .assert_positive_scalar(sd_1, "sd_1")
+  sd_2 <- .assert_positive_scalar(sd_2, "sd_2")
+  sd_difference <- .assert_positive_scalar(sd_difference, "sd_difference")
+  unname(
+    (sd_1 ^ 2 + sd_2 ^ 2 - sd_difference ^ 2) /
+      (2 * sd_1 * sd_2)
+  )
+}
+
+#' Recover a paired correlation from means, marginal SDs, n, and paired t
+recover_paired_r_from_t <- function(
+    mean_1,
+    mean_2,
+    sd_1,
+    sd_2,
+    n,
+    t_paired,
+    tolerance = 1e-6
+) {
+  mean_1 <- .assert_finite_scalar(mean_1, "mean_1")
+  mean_2 <- .assert_finite_scalar(mean_2, "mean_2")
+  sd_1 <- .assert_positive_scalar(sd_1, "sd_1")
+  sd_2 <- .assert_positive_scalar(sd_2, "sd_2")
+  n <- .assert_positive_scalar(n, "n")
+  t_paired <- .assert_finite_scalar(t_paired, "t_paired")
+  if (n <= 1 || abs(n - round(n)) > sqrt(.Machine$double.eps)) {
+    stop("n must be an integer number of complete pairs greater than 1.", call. = FALSE)
+  }
+
+  mean_difference <- mean_2 - mean_1
+  if (abs(t_paired) < .Machine$double.eps) {
+    stop(
+      paste(
+        "A zero paired t statistic does not identify the difference-score SD",
+        "from the reported means."
+      ),
+      call. = FALSE
+    )
+  }
+  if (abs(mean_difference) < .Machine$double.eps) {
+    stop(
+      paste(
+        "A zero reported mean difference with a nonzero paired t statistic",
+        "is internally inconsistent."
+      ),
+      call. = FALSE
+    )
+  }
+
+  sign_consistent <- sign(mean_difference) == sign(t_paired)
+  sd_difference <- abs(mean_difference) * sqrt(n) / abs(t_paired)
+  implied_r <- recover_paired_r_from_sd_difference(
+    sd_1,
+    sd_2,
+    sd_difference
+  )
+
+  data.frame(
+    mean_difference = mean_difference,
+    sd_difference = sd_difference,
+    implied_r = implied_r,
+    status = .correlation_status(implied_r, tolerance),
+    sign_consistent = sign_consistent,
+    stringsAsFactors = FALSE
+  )
+}
+
+#' Recover a paired correlation from a one-df repeated-measures F statistic
+recover_paired_r_from_F <- function(
+    mean_1,
+    mean_2,
+    sd_1,
+    sd_2,
+    n,
+    F_value,
+    tolerance = 1e-6
+) {
+  F_value <- .assert_positive_scalar(F_value, "F_value")
+  mean_difference <- .assert_finite_scalar(mean_2, "mean_2") -
+    .assert_finite_scalar(mean_1, "mean_1")
+  t_equivalent <- sign(mean_difference) * sqrt(F_value)
+  recover_paired_r_from_t(
+    mean_1 = mean_1,
+    mean_2 = mean_2,
+    sd_1 = sd_1,
+    sd_2 = sd_2,
+    n = n,
+    t_paired = t_equivalent,
+    tolerance = tolerance
+  )
+}
+
+#' Recover a paired correlation from d_av and d_z
+#'
+#' d_av is defined using the arithmetic mean of the two marginal SDs. When
+#' sd_1 and sd_2 are omitted, equal marginal SDs are assumed and the familiar
+#' shortcut r = 1 - 0.5 * (d_av / d_z)^2 is used.
+recover_paired_r_from_effect_sizes <- function(
+    d_av,
+    d_z,
+    sd_1 = NULL,
+    sd_2 = NULL
+) {
+  d_av <- .assert_finite_scalar(d_av, "d_av")
+  d_z <- .assert_finite_scalar(d_z, "d_z")
+  if (abs(d_av) < .Machine$double.eps || abs(d_z) < .Machine$double.eps) {
+    stop("Nonzero d_av and d_z are required to identify r.", call. = FALSE)
+  }
+  if (xor(is.null(sd_1), is.null(sd_2))) {
+    stop("Supply both marginal SDs or omit both.", call. = FALSE)
+  }
+
+  ratio_squared <- (d_av / d_z) ^ 2
+  if (is.null(sd_1)) {
+    return(unname(1 - 0.5 * ratio_squared))
+  }
+
+  sd_1 <- .assert_positive_scalar(sd_1, "sd_1")
+  sd_2 <- .assert_positive_scalar(sd_2, "sd_2")
+  sd_average <- (sd_1 + sd_2) / 2
+  unname(
+    (sd_1 ^ 2 + sd_2 ^ 2 - sd_average ^ 2 * ratio_squared) /
+      (2 * sd_1 * sd_2)
+  )
+}
+
+#' Recover a paired correlation from paired and independent-style t values
+#'
+#' t_independent_style is a descriptive comparator constructed from the same
+#' paired sample while omitting the covariance term. It is not an inferential
+#' test for paired data.
+recover_paired_r_from_t_ratio <- function(
+    t_independent_style,
+    t_paired,
+    sd_1 = NULL,
+    sd_2 = NULL
+) {
+  t_independent_style <- .assert_finite_scalar(
+    t_independent_style,
+    "t_independent_style"
+  )
+  t_paired <- .assert_finite_scalar(t_paired, "t_paired")
+  if (abs(t_paired) < .Machine$double.eps) {
+    stop("t_paired must be nonzero.", call. = FALSE)
+  }
+  if (xor(is.null(sd_1), is.null(sd_2))) {
+    stop("Supply both marginal SDs or omit both.", call. = FALSE)
+  }
+
+  ratio_squared <- (t_independent_style / t_paired) ^ 2
+  if (is.null(sd_1)) {
+    return(unname(1 - ratio_squared))
+  }
+
+  sd_1 <- .assert_positive_scalar(sd_1, "sd_1")
+  sd_2 <- .assert_positive_scalar(sd_2, "sd_2")
+  unname(
+    ((sd_1 ^ 2 + sd_2 ^ 2) / (2 * sd_1 * sd_2)) *
+      (1 - ratio_squared)
+  )
+}
+
+#' Recover a common correlation that reproduces one contrast variance
+#'
+#' For marginal SD vector s and contrast c, compound symmetry gives
+#' V_C(r) = A + r(B - A), where A = sum(c^2 s^2) and
+#' B = (sum(c s))^2. This function solves that equation for r.
+recover_common_r_for_contrast <- function(
+    contrast,
+    marginal_sd,
+    contrast_variance
+) {
+  if (!is.numeric(contrast) || length(contrast) < 2L ||
+      any(!is.finite(contrast))) {
+    stop("contrast must contain at least two finite numeric weights.", call. = FALSE)
+  }
+  if (!is.numeric(marginal_sd) || length(marginal_sd) != length(contrast) ||
+      any(!is.finite(marginal_sd)) || any(marginal_sd <= 0)) {
+    stop(
+      "marginal_sd must contain one positive finite SD per contrast weight.",
+      call. = FALSE
+    )
+  }
+  contrast_variance <- .assert_positive_scalar(
+    contrast_variance,
+    "contrast_variance"
+  )
+
+  A <- sum(contrast ^ 2 * marginal_sd ^ 2)
+  B <- sum(contrast * marginal_sd) ^ 2
+  coefficient <- B - A
+  if (abs(coefficient) < sqrt(.Machine$double.eps)) {
+    stop(
+      "The contrast variance is insensitive to a common correlation.",
+      call. = FALSE
+    )
+  }
+  unname((contrast_variance - A) / coefficient)
+}
+library(ggplot2)
+
+theme_set(
+  theme_minimal(base_size = 12) +
+    theme(
+      panel.grid.minor = element_blank(),
+      plot.title.position = "plot"
+    )
+)
+```
+
+## The practical problem
+
+Within-participant correlation is central to repeated-measures research. It determines the variability of change scores and paired contrasts, quantifies the precision gained from measuring the same participants more than once, links several definitions of standardised effect size, and enters the sampling variances used in meta-analysis [@dunlapEtAl1996; @morrisDeShon2002; @lakens2013]. For a one-degree-of-freedom repeated-measures contrast, this covariance information can substantially alter the standard error, the test-aligned effect size, and the sample size required for a future study [@brysbaert2019; @langenbergEtAl2023]. Anyone who has run a paired-samples calculation in G*Power has met the dependence, since the program asks for the correlation itself or for a difference-score effect size that already embodies it, and simulation-based power analysis for repeated-measures designs needs the correlation before it can generate data [@faulEtAl2009; @lakensCaldwell2021].
+
+Published papers often report the ingredients of a paired analysis incompletely. A typical Results section gives both condition means, both condition SDs or SEs, the number of paired observations, and a paired $t$ statistic or a one-df repeated-measures $F$ statistic, while omitting the within-participant correlation and the SD of the difference scores. This omission creates practical problems for effect-size interpretation, power analysis, evidence synthesis, and replication planning [@baguley2009; @kelleyPreacher2012]. Meta-analytic methods for repeated measures frequently require the correlation directly or require a sampling variance that depends on it [@morrisDeShon2002; @borensteinEtAl2009], and recent methodological work continues to emphasise the consequences of choosing or imputing repeated-measures correlations [@hopkinsRowlands2024; @skvarcFullerTyszkiewicz2024].
+
+The reported test statistic, however, already contains information about the variability of the paired differences. When the means, marginal SDs, paired sample size, and paired test all refer to the same complete cases and the same outcome scale, the missing correlation can be reconstructed.
+
+A value recovered from rounded published summaries is best described as an **implied correlation**. With compatible unrounded summaries from an ordinary paired analysis, it equals the sample Pearson correlation between the two repeated measures.
+
+### Position and contribution
+
+The variance identity linking the marginal SDs, the difference-score SD, and the correlation is standard [@cohen1988], and meta-analysts have long recovered a missing change-score SD from a paired test statistic, or imputed the pre--post correlation when the published record leaves it unidentified [@follmannEtAl1992; @morrisDeShon2002; @cochraneHandbook2024]. The guide by @janeEtAl2024 covers recovery from change-score SDs, standardised change scores, paired tests and their reported $p$ values.
+
+Here I also consider reports that give two standardisations of the same mean difference. The ratio of $d_{av}$ to $d_z$ identifies the correlation under equal condition SDs. With unequal SDs, the ratio of the two condition SDs supplies the additional information needed. A second route compares the observed paired $t$ with the value calculated from the same summaries when the covariance is set to zero. I then examine what one reported interaction tells us about variability across four repeated conditions.
+
+## The core variance identity
+
+Let two repeated measurements on participant $i$ be $X_i$ and $Y_i$, with marginal SDs $s_X$ and $s_Y$ and within-participant correlation $r_{XY}$. Define the paired difference as
+
+$$
+D_i = Y_i-X_i.
+$$
+
+Its variance is
+
+$$
+s_D^2
+=
+s_X^2+s_Y^2-2r_{XY}s_Xs_Y.
+$$
+
+Solving for the correlation gives
+
+$$
+\boxed{
+ r_{XY}
+ =
+ \frac{s_X^2+s_Y^2-s_D^2}
+ {2s_Xs_Y}
+}
+$$
+
+This identity is the foundation for every reconstruction in this guide. If a paper reports the two marginal SDs and the difference-score SD, the correlation follows directly.
+
+```{r direct-sd-example}
+#| echo: true
+#| output: false
+sd_x <- 10
+sd_y <- 14
+true_r <- 0.60
+
+sd_difference <- paired_difference_sd(sd_x, sd_y, true_r)
+sd_difference
+
+recover_paired_r_from_sd_difference(
+  sd_1 = sd_x,
+  sd_2 = sd_y,
+  sd_difference = sd_difference
+)
+```
+
+With marginal SDs of 10 and 14 ms and a correlation of .60, the difference-score SD is $\sqrt{128}$ ms (about 11.31 ms). Using the unrounded SD returns $r=.60$.
+
+The same formula is widely used in meta-analysis when a change-score SD or baseline--follow-up correlation is missing [@follmannEtAl1992; @morrisDeShon2002; @cochraneHandbook2024]. Within those methods the correlation sets the variance of the change scores, and through that variance the weight each study receives in the synthesis [@morris2000; @borensteinEtAl2009].
+
+## Recovering r from a paired t test
+
+For an ordinary paired $t$ test,
+
+$$
+t_p
+=
+\frac{\bar D}{s_D/\sqrt n},
+$$
+
+where $n$ is the number of complete pairs. Rearranging gives
+
+$$
+s_D
+=
+\frac{|\bar D|\sqrt n}{|t_p|}.
+$$
+
+Substituting this value into the variance identity yields
+
+$$
+\boxed{
+ r_{XY}
+ =
+ \frac{
+ s_X^2+s_Y^2-n\bar D^2/t_p^2
+ }
+ {2s_Xs_Y}
+}
+$$
+
+Four reported quantities therefore identify the implied correlation: the two condition means, the two condition SDs, the paired sample size, and the paired $t$ statistic. All four are routine in published Results sections, so the route applies widely.
+
+```{r t-recovery-example}
+#| output: false
+example_from_t <- recover_paired_r_from_t(
+  mean_1 = 50,
+  mean_2 = 56,
+  sd_1 = 10,
+  sd_2 = 14,
+  n = 40,
+  t_paired = 3.354102
+)
+
+example_from_t
+```
+
+This example reconstructs a difference-score SD of 11.31 ms and an implied correlation of .60. The function also checks that the statistic is compatible with the reported means and SDs.
+
+### One-degree-of-freedom F tests
+
+Many repeated-measures comparisons are reported as $F$ tests from a repeated-measures ANOVA rather than as paired $t$ tests. For a one-df contrast analysed with the same observations and error term, the two presentations are equivalent [@rosnowEtAl2000; @langenbergEtAl2023]:
+
+$$
+F=t^2.
+$$
+
+The sign is supplied by the direction of the reported means, while $\sqrt F$ supplies the magnitude of the paired $t$. The corresponding reconstruction is
+
+$$
+\boxed{
+ r_{XY}
+ =
+ \frac{
+ s_X^2+s_Y^2-n\bar D^2/F
+ }
+ {2s_Xs_Y}
+}
+$$
+
+```{r f-recovery-example}
+#| output: false
+recover_paired_r_from_F(
+  mean_1 = 50,
+  mean_2 = 56,
+  sd_1 = 10,
+  sd_2 = 14,
+  n = 40,
+  F_value = 11.25
+)
+```
+
+This equivalence applies to a genuine one-df repeated-measures contrast. A multi-df omnibus $F$, adjusted ANCOVA result, mixed-model Wald test, cluster-robust statistic, or test based on a different subset of observations uses a different inferential structure and requires separate treatment [@hedgesEtAl2023].
+
+### Other reported routes: exact p values, SEs, and confidence intervals
+
+An exact two-sided paired-test $p$ value identifies the absolute $t$ statistic when its degrees of freedom are available: $|t_p|=t_{1-p/2,\,df}$. The direction follows from the reported mean difference. A threshold such as $p<.05$ identifies a range of possible $t$ values, so it produces a range of possible correlations rather than one reconstruction.
+
+```{r p-value-recovery}
+#| output: false
+p_two_sided <- 2 * pt(-abs(3.354102), df = 39)
+t_from_p <- qt(1 - p_two_sided / 2, df = 39)
+
+recover_paired_r_from_t(
+  mean_1 = 50,
+  mean_2 = 56,
+  sd_1 = 10,
+  sd_2 = 14,
+  n = 40,
+  t_paired = t_from_p
+)
+```
+
+A reported SE for the paired mean difference gives the difference-score SD directly: $s_D=SE_{\bar D}\sqrt n$.
+
+For an ordinary $100(1-\alpha)\%$ paired-$t$ confidence interval, $\bar D\pm t_{1-\alpha/2,\,n-1}SE_{\bar D}$, the interval width can be inverted to obtain the SE and then $s_D$, exactly as the meta-analytic literature recommends when extracting variability information from intervals [@cochraneHandbook2024]. This handles papers that report a confidence interval but omit the test statistic. It requires the interval to use the ordinary paired-$t$ construction; bootstrap, model-based, transformed-scale, and asymmetric intervals encode uncertainty differently.
+
+```{r ci-recovery}
+#| output: false
+mean_difference <- 6
+n <- 40
+t_critical <- qt(0.975, df = n - 1)
+se_difference <- sqrt(128) / sqrt(n)
+ci <- mean_difference + c(-1, 1) * t_critical * se_difference
+
+se_from_ci <- diff(ci) / (2 * t_critical)
+sd_difference_from_ci <- se_from_ci * sqrt(n)
+
+recover_paired_r_from_sd_difference(
+  sd_1 = 10,
+  sd_2 = 14,
+  sd_difference = sd_difference_from_ci
+)
+```
+
+These routes are often preferable to effect-size conversion because they recover the contrast variance before introducing a standardiser.
+
+## Recovering r from d_av and d_z
+
+A second family of routes runs through standardised effect sizes. Two common standardisations of the same paired mean difference are [@cohen1988; @lakens2013; @gouletPelletierCousineau2018]:
+
+$$
+d_z=\frac{\bar D}{s_D}
+$$
+
+and
+
+$$
+d_{av}=\frac{\bar D}{s_{av}},
+\qquad
+s_{av}=\frac{s_X+s_Y}{2}.
+$$
+
+The ratio of the two effects is
+
+$$
+\frac{d_{av}}{d_z}
+=
+\frac{s_D}{s_{av}}.
+$$
+
+Therefore,
+
+$$
+s_D
+=
+s_{av}\left|\frac{d_{av}}{d_z}\right|.
+$$
+
+Substitution into the paired-variance identity gives the general unequal-SD result:
+
+$$
+\boxed{
+ r_{XY}
+ =
+ \frac{
+ s_X^2+s_Y^2
+ -
+ \left(\frac{s_X+s_Y}{2}\right)^2
+ \left(\frac{d_{av}}{d_z}\right)^2
+ }
+ {2s_Xs_Y}
+}
+$$
+
+### The equal-SD shortcut
+
+When $s_X=s_Y=s$, the equation simplifies to
+
+$$
+\boxed{
+ r_{XY}
+ =
+ 1-
+ \frac{1}{2}
+ \left(\frac{d_{av}}{d_z}\right)^2
+}
+$$
+
+This is the inverse of the familiar relationship
+
+$$
+d_z
+=
+\frac{d_{av}}
+{\sqrt{2(1-r_{XY})}},
+$$
+
+reported in the repeated-measures effect-size literature [@cohen1988; @morrisDeShon2002; @lakens2013] and illustrated particularly clearly by @brysbaert2019.
+
+```{r effect-size-recovery}
+#| output: false
+d_av <- 0.50
+d_z <- 0.6454972
+
+recover_paired_r_from_effect_sizes(d_av, d_z)
+```
+
+For $d_{av}=.50$ and $d_z=.65$, the shortcut recovers $r=.70$. It is exact under equal marginal SDs. With unequal SDs, the general equation retains the observed marginal scales and should be preferred. Many papers now report a standardised paired effect while still omitting the correlation, and effect-size choice for repeated measures remains actively debated [@baguley2009; @lakens2013; @gouletPelletierCousineau2018]. Whenever the definitions of both reported effects are explicit, their ratio identifies the missing covariance information.
+
+## Worked example: Brysbaert's paired priming data
+
+@brysbaert2019 presents reaction times from 10 participants in related- and unrelated-prime conditions as part of a power-analysis tutorial. The data show the pattern that makes the correlation so consequential in cognitive experiments --- large condition SDs alongside comparatively stable participant difference scores, hence a very high within-participant correlation --- and because the raw values are published, the direct sample correlation can be compared with every reconstruction method.
+
+```{r brysbaert-data}
+#| output: false
+brysbaert <- data.frame(
+  participant = paste0("p", 1:10),
+  related = c(638, 701, 597, 640, 756, 589, 635, 678, 659, 597),
+  unrelated = c(654, 751, 623, 641, 760, 613, 665, 701, 668, 584)
+)
+
+brysbaert$difference <- with(brysbaert, unrelated - related)
+brysbaert
+```
+
+```{r brysbaert-summary}
+n_b <- nrow(brysbaert)
+mean_related <- mean(brysbaert$related)
+mean_unrelated <- mean(brysbaert$unrelated)
+sd_related <- sd(brysbaert$related)
+sd_unrelated <- sd(brysbaert$unrelated)
+mean_difference <- mean(brysbaert$difference)
+sd_difference <- sd(brysbaert$difference)
+direct_r <- cor(brysbaert$related, brysbaert$unrelated)
+paired_t <- unname(
+  t.test(brysbaert$unrelated, brysbaert$related, paired = TRUE)$statistic
+)
+d_av <- mean_difference / mean(c(sd_related, sd_unrelated))
+d_z <- mean_difference / sd_difference
+
+brysbaert_summary <- data.frame(
+  quantity = c(
+    "Mean, related",
+    "Mean, unrelated",
+    "SD, related",
+    "SD, unrelated",
+    "Mean difference",
+    "SD of difference",
+    "Paired t",
+    "d_av",
+    "d_z",
+    "Direct r"
+  ),
+  value = c(
+    sprintf("%.0f ms", mean_related),
+    sprintf("%.0f ms", mean_unrelated),
+    sprintf("%.0f ms", sd_related),
+    sprintf("%.0f ms", sd_unrelated),
+    sprintf("%.0f ms", mean_difference),
+    sprintf("%.0f ms", sd_difference),
+    sprintf("%.2f", paired_t),
+    sprintf("%.2f", d_av),
+    sprintf("%.2f", d_z),
+    sprintf("%.2f", direct_r)
+  )
+)
+
+knitr::kable(
+  brysbaert_summary,
+  col.names = c("Quantity", "Value")
+)
+```
+
+The paired effect is much larger on the difference-score scale than on the average marginal-SD scale. This reflects the very high stability of participants' overall reaction times across conditions, a pattern typical of within-participant reaction-time research and the reason repeated-measures designs achieve such precision in this literature [@brysbaert2019].
+
+```{r brysbaert-recovery-comparison}
+from_sd <- recover_paired_r_from_sd_difference(
+  sd_related,
+  sd_unrelated,
+  sd_difference
+)
+from_t <- recover_paired_r_from_t(
+  mean_related,
+  mean_unrelated,
+  sd_related,
+  sd_unrelated,
+  n_b,
+  paired_t
+)$implied_r
+from_effects_general <- recover_paired_r_from_effect_sizes(
+  d_av,
+  d_z,
+  sd_1 = sd_related,
+  sd_2 = sd_unrelated
+)
+from_effects_equal_sd <- recover_paired_r_from_effect_sizes(d_av, d_z)
+
+t_independent_style <-
+  mean_difference /
+  sqrt((sd_related ^ 2 + sd_unrelated ^ 2) / n_b)
+from_t_ratio <- recover_paired_r_from_t_ratio(
+  t_independent_style,
+  paired_t,
+  sd_1 = sd_related,
+  sd_2 = sd_unrelated
+)
+
+recovery_comparison <- data.frame(
+  method = c(
+    "Direct correlation from raw data",
+    "Marginal SDs plus difference SD",
+    "Means, marginal SDs, n, and paired t",
+    "General d_av / d_z inversion",
+    "Equal-SD d_av / d_z shortcut",
+    "Paired / independent-style t ratio"
+  ),
+  implied_r = c(
+    direct_r,
+    from_sd,
+    from_t,
+    from_effects_general,
+    from_effects_equal_sd,
+    from_t_ratio
+  )
+)
+
+knitr::kable(recovery_comparison, digits = 4)
+```
+
+Four decimal places are retained in this comparison because the table's purpose is to show the small discrepancy introduced by the equal-SD approximation. The direct calculation, the difference-SD formula, the paired-$t$ formula, the unequal-SD effect-size inversion, and the $t$-ratio identity agree before rounding. The equal-SD shortcut differs slightly because the two condition SDs differ.
+
+### Published rounding
+
+The comparison above uses unrounded summaries computed from the raw data. A meta-analyst working from the published article would instead extract Brysbaert's reported values: means of 649 and 666, SDs of 52.2 and 57.2, and $t=3.04$. Those rounded values still imply essentially the same correlation.
+
+```{r brysbaert-rounded}
+recover_paired_r_from_t(
+  mean_1 = 649,
+  mean_2 = 666,
+  sd_1 = 52.2,
+  sd_2 = 57.2,
+  n = 10,
+  t_paired = 3.04
+)
+```
+
+This close agreement is reassuring for this example. Other datasets can be more sensitive to rounding, especially when the mean difference is small, the paired statistic is close to zero, or the implied correlation lies near a boundary. Where reporting precision is coarse, treating the reconstruction as a point estimate within a range of rounding-compatible values, and carrying that range into sensitivity analysis, is the prudent course [@cochraneHandbook2024].
+
+## Why the correlation changes d_z
+
+The recovery formulas invert the relationship that explains why $d_z$ and $d_{av}$ can differ so dramatically for the same data [@morrisDeShon2002; @lakens2013; @brysbaert2019]. Under equal marginal SDs,
+
+$$
+\frac{d_z}{d_{av}}
+=
+\frac{1}{\sqrt{2(1-r)}}.
+$$
+
+The multiplier equals 1 at $r=.5$. It is below 1 when $r<.5$ and grows quickly as $r$ approaches 1. The raw mean difference stays fixed throughout; the effect-size increase comes entirely from the shrinking variability of the difference scores.
+
+```{r multiplier-plot, fig.width=7, fig.height=4.5}
+multiplier_data <- data.frame(
+  r = seq(-0.20, 0.95, length.out = 400)
+)
+multiplier_data$multiplier <-
+  1 / sqrt(2 * (1 - multiplier_data$r))
+
+key_r <- c(0, 0.5, 0.8, 0.95)
+key_points <- data.frame(
+  r = key_r,
+  multiplier = 1 / sqrt(2 * (1 - key_r))
+)
+
+ggplot(multiplier_data, aes(r, multiplier)) +
+  geom_line(linewidth = 1) +
+  geom_hline(yintercept = 1, linetype = "dashed") +
+  geom_point(data = key_points, size = 2.4) +
+  geom_text(
+    data = key_points,
+    aes(label = sprintf("r = %.2f", r)),
+    nudge_y = 0.16,
+    check_overlap = TRUE,
+    size = 3.2
+  ) +
+  labs(
+    title = "The paired-effect multiplier rises with within-participant correlation",
+    x = "Within-participant correlation",
+    y = expression(d[z] / d[av])
+  )
+```
+
+A correlation of .8 multiplies $d_{av}$ by about 1.58, and a correlation of .95 by about 3.16. These are substantial gains in precision, and the same arithmetic explains why the chosen effect-size definition matters whenever effects are compared across study designs [@dunlapEtAl1996; @morrisDeShon2002; @baguley2009].
+
+## Unequal SDs and the shortcut's approximation error
+
+The equal-SD inverse is attractive because it is compact. Its accuracy depends on how similar the marginal SDs are. The following calculation fixes the true correlation at .60 and varies the ratio $s_Y/s_X$. The general inversion always recovers .60; the equal-SD shortcut drifts as the marginal scales diverge.
+
+```{r unequal-sd-plot, fig.width=7, fig.height=4.8}
+sd_ratio_grid <- seq(0.50, 2.00, length.out = 300)
+true_r_grid <- 0.60
+sd_x_grid <- 1
+sd_y_grid <- sd_ratio_grid
+mean_difference_grid <- 0.50
+sd_difference_grid <- sqrt(
+  sd_x_grid ^ 2 + sd_y_grid ^ 2 -
+    2 * true_r_grid * sd_x_grid * sd_y_grid
+)
+d_av_grid <-
+  mean_difference_grid / ((sd_x_grid + sd_y_grid) / 2)
+d_z_grid <- mean_difference_grid / sd_difference_grid
+shortcut_r <- 1 - 0.5 * (d_av_grid / d_z_grid) ^ 2
+
+equal_sd_error <- data.frame(
+  sd_ratio = sd_ratio_grid,
+  recovered_r = shortcut_r
+)
+
+ggplot(equal_sd_error, aes(sd_ratio, recovered_r)) +
+  geom_hline(yintercept = true_r_grid, linetype = "dashed") +
+  geom_line(linewidth = 1) +
+  geom_vline(xintercept = 1, linetype = "dotted") +
+  annotate(
+    "text",
+    x = 1.03,
+    y = true_r_grid + 0.035,
+    label = "Equal SDs",
+    hjust = 0,
+    size = 3.3
+  ) +
+  labs(
+    title = "The equal-SD shortcut is exact at an SD ratio of 1",
+    subtitle = "True r = .60; the general unequal-SD formula recovers .60 throughout",
+    x = expression(s[Y] / s[X]),
+    y = "r recovered by equal-SD shortcut"
+  )
+```
+
+Use the compact formula when equal marginal SDs are part of the definition or a reasonable approximation, and the general formula when the two SDs are reported.
+
+## A t-ratio form of the same identity
+
+To my knowledge, this rearrangement has not been presented as a way to recover the within-participant correlation. It asks how much the standard error changes when the covariance between the two conditions is set to zero. Calculate a comparator from the same paired sample:
+
+$$
+t_u
+=
+\frac{\bar D}
+{\sqrt{(s_X^2+s_Y^2)/n}}.
+$$
+
+This quantity deliberately omits the covariance term, so it serves purely as a descriptive comparator, showing what the test statistic would have been had the pairing carried no information. Comparing it with the paired statistic gives
+
+$$
+\left(\frac{t_u}{t_p}\right)^2
+=
+\frac{s_D^2}{s_X^2+s_Y^2}.
+$$
+
+Therefore,
+
+$$
+\boxed{
+ r_{XY}
+ =
+ \frac{s_X^2+s_Y^2}{2s_Xs_Y}
+ \left[
+ 1-
+ \left(\frac{t_u}{t_p}\right)^2
+ \right]
+}
+$$
+
+and with equal marginal SDs,
+
+$$
+\boxed{
+ r_{XY}
+ =
+ 1-
+ \left(\frac{t_u}{t_p}\right)^2
+}
+$$
+
+This representation shows the correlation as the gain in precision obtained by respecting the pairing [cf. @dunlapEtAl1996, who work the same comparison in the opposite direction to warn against treating paired statistics as if they came from independent groups]. For example, with equal condition SDs, a paired statistic twice the magnitude of the comparator implies $r=1-(1/2)^2=.75$.
+
+## Conditions for a valid reconstruction
+
+A reconstructed correlation inherits the assumptions of the reported summaries. The calculation has a clear interpretation when all inputs describe the same participants with complete data in both conditions, on the same outcome scale and transformation, using unadjusted condition means and SDs, an ordinary paired $t$ or an equivalent one-df repeated-measures contrast, and the same analysis population and exclusion rules. Several common reporting situations require extra care.
+
+### Adjusted or model-based tests
+
+A test from ANCOVA, a linear mixed model, a generalised model, a robust covariance estimator, or a clustered analysis may use an error term that cannot be reconstructed from the marginal descriptive SDs. The implied $r$ would then combine incompatible quantities.
+
+### Missing data and changing n
+
+Condition-specific means and SDs may use all available observations, while the paired test uses complete pairs. The sample size in the formula must be the number of complete pairs, and the descriptive statistics should ideally be calculated from those same cases.
+
+### Standard errors instead of SDs
+
+A condition SE can be converted by
+
+$$
+s=SE\sqrt n.
+$$
+
+The relevant $n$ is the number of observations used for that condition summary. If the paired analysis and condition summaries use different samples, the reconstruction loses its direct interpretation.
+
+### Rounded summaries
+
+Rounding can produce an implied correlation just outside $[-1,1]$. A small boundary discrepancy can arise from ordinary reporting precision; a large discrepancy signals incompatible inputs or a formula mismatch. The accompanying functions therefore classify each result as `admissible`, `rounding boundary`, or `incompatible summaries`, keeping the discrepancy visible so the analyst can judge its source.
+
+### Zero effects
+
+When both the mean difference and paired statistic are zero, the equation contains $0/0$ and the difference-score SD is unidentified. An explicitly reported difference-score SD, SE, CI, or correlation is then required.
+
+## Extension to any one-df repeated-measures contrast
+
+The paired difference is the simplest repeated-measures contrast. The same logic extends to a contrast across $k$ repeated conditions, which brings the recovery machinery to the focused one-df contrasts long advocated for factorial and interaction hypotheses [@abelsonPrentice1997; @rosnowEtAl2000; @wiensNilsson2017].
+
+Let $\mathbf c$ be the contrast weights and $\mathbf s$ the vector of marginal SDs. Under a common-correlation model,
+
+$$
+\boldsymbol\Sigma(r)
+=
+(1-r)\operatorname{diag}(s_1^2,\ldots,s_k^2)
++
+r\mathbf s\mathbf s^{\mathsf T}.
+$$
+
+The participant-level contrast variance is
+
+$$
+V_C(r)
+=
+\mathbf c^{\mathsf T}\boldsymbol\Sigma(r)\mathbf c.
+$$
+
+Define
+
+$$
+A=\sum_j c_j^2s_j^2,
+\qquad
+B=\left(\sum_j c_js_j\right)^2.
+$$
+
+Then
+
+$$
+V_C(r)=A+r(B-A),
+$$
+
+and the common correlation that reproduces a known contrast variance is
+
+$$
+\boxed{
+ r_{eq}
+ =
+ \frac{V_C-A}{B-A}
+}
+$$
+
+```{r general-contrast-example}
+#| output: false
+recover_common_r_for_contrast(
+  contrast = c(-1, 1),
+  marginal_sd = c(10, 14),
+  contrast_variance = 128
+)
+
+recover_common_r_for_contrast(
+  contrast = c(1, -1, -1, 1),
+  marginal_sd = rep(1, 4),
+  contrast_variance = 4 * (1 - 0.8)
+)
+```
+
+If $B=A$, the contrast variance is insensitive to the common correlation and the equation gives no unique solution. For $k$ conditions, a valid common-correlation matrix requires $-1/(k-1)\leq r\leq 1$. If the algebra gives a value outside that range, use the observed contrast SD directly for contrast-specific power calculations.
+
+The first calculation is the ordinary two-condition correlation. The second is the common correlation that preserves the variance of a fully within-participant $2\times2$ interaction contrast.
+
+With equal marginal SD $\sigma$ and a zero-sum contrast,
+
+$$
+A=\sigma^2\sum_jc_j^2,
+\qquad B=0.
+$$
+
+If
+
+$$
+d_{ref}=\frac{\Delta_C}{\sigma}
+$$
+
+and
+
+$$
+d_C=\frac{\Delta_C}{\sqrt{V_C}},
+$$
+
+then
+
+$$
+\boxed{
+ r_{eq}
+ =
+ 1-
+ \frac{1}{\sum_jc_j^2}
+ \left(\frac{d_{ref}}{d_C}\right)^2
+}
+$$
+
+For a paired difference, $\sum c_j^2=2$, which gives the familiar one-half multiplier. For the literal $2\times2$ interaction weights $(1,-1,-1,1)$, $\sum c_j^2=4$, giving
+
+$$
+r_{eq}
+=
+1-
+\frac14
+\left(\frac{d_{ref}}{d_C}\right)^2.
+$$
+
+A four-condition repeated-measures interaction contains six pairwise correlations, and published articles almost never report the full covariance matrix. The contrast-equivalent $r$ compresses that structure into the single compound-symmetry correlation that preserves the variance of the focal interaction contrast. It is a contrast-specific diagnostic --- two different contrasts through the same data can imply different values of $r_{eq}$, each answering a precise question about the variance of its own contrast --- which suits it to power analysis of within-participant interactions, where a single working correlation must stand in for an unreported covariance matrix [@langenbergEtAl2023; @lakensCaldwell2021; @sommetEtAl2023]. A separate study examines this distinction in published covariance matrices, showing how using the mean correlation can overstate the variance of one contrast and understate that of another in the same design [@lindsay2026onecorrelation].
+
+## Implications for meta-analysis
+
+Meta-analysis needs both a commensurable effect-size parameter and an appropriate sampling variance. Repeated-measures correlation can enter both, depending on the selected effect-size definition. The standardised-mean-change literature derives bias corrections and sampling variances for these quantities [@morris2000; @morrisDeShon2002], while recent tutorials show how omitted correlations are handled in pretest--posttest-controlled synthesis [@skvarcFullerTyszkiewicz2024].
+
+A difference-score standardisation such as $d_z$ incorporates the stability of the paired difference into the point estimate, which aligns it with the paired test and with power analysis in a matched design. A reference-SD standardisation keeps the effect on a scale that can be compared more readily with independent-groups designs, and the correlation then enters through the sampling variance [@dunlapEtAl1996; @morrisDeShon2002; @hopkinsRowlands2024; @cochraneHandbook2024]. An ordinary paired test already gives $d_z=t/\sqrt n$, and its usual one-sample sampling variance can also be calculated without a separate estimate of $r$. The correlation matters when converting to a marginal-SD scale or reconstructing the sampling variance of a raw paired difference from the marginal SDs.
+
+When a study omits $r$, the standard remedies are to borrow a value from similar studies, to impute a conventional value, or to run sensitivity analyses over a plausible range [@follmannEtAl1992; @cochraneHandbook2024; @hopkinsRowlands2024]. Reconstruction from compatible reported summaries adds a study-specific option. The analyst recovers the implied correlation, verifies that it lies in an admissible and plausible range, and compares it with correlations from similar studies as a coherence check. Sensitivity analyses remain valuable when published rounding or model differences create meaningful uncertainty, and the extraction record should state exactly which reported quantities fed the calculation, so that the reconstruction is reproducible from the published article alone.
+
+The reconstructed value supplies missing covariance information for a clearly defined repeated-measures calculation. Questions about the estimand itself --- which standardiser a synthesis should adopt, and whether differently standardised effects are commensurable --- remain a separate matter of meta-analytic judgement [@morrisDeShon2002; @hopkinsRowlands2024].
+
+## Practical extraction workflow
+
+When raw paired data are unavailable, the routes above form a natural preference order, running from the most direct information to the most derived.
+
+### 1. Look for a directly reported value
+
+Prefer the paired correlation, covariance, difference-score SD, or difference-score SE when it is reported clearly for the analysis sample.
+
+### 2. Reconstruct from the paired test
+
+If means, marginal SDs, complete-pair $n$, and a paired $t$ or one-df repeated-measures $F$ are available, recover $s_D$ and then $r$. This route works from unstandardised quantities throughout, so it avoids any ambiguity about which effect-size definition the source adopted.
+
+```{r practical-function}
+#| output: false
+recover_paired_r_from_t(
+  mean_1 = 100,
+  mean_2 = 108,
+  sd_1 = 20,
+  sd_2 = 22,
+  n = 50,
+  t_paired = 3.20
+)
+```
+
+### 3. Reconstruct from effect sizes when their definitions are explicit
+
+Use the general $d_{av}/d_z$ equation when both marginal SDs are available. Use the compact inverse when equal SDs are part of the definition or a defensible approximation.
+
+### 4. Record diagnostics
+
+Preserve the reported values, the formula, the implied difference SD, the implied correlation, and any compatibility warning. Describe the result as implied or reconstructed, so that later users of the extraction can distinguish it from a directly reported correlation.
+
+### 5. Retain sensitivity analysis where uncertainty remains
+
+For rounded summaries, explore the range compatible with the printed precision. If the test and descriptives refer to different participants or the test uses an unknown error term, treat the correlation as missing and assess plausible values separately.
+
+## Recommended reporting by primary researchers
+
+Reconstruction only earns its keep because reporting is so often incomplete; direct reporting is simpler and more reliable, and it aligns with broader calls for effect-size reporting that supports cumulative science [@lakens2013; @appelbaumEtAl2018]. For a two-condition repeated-measures comparison, a compact Results section can provide both condition means and SDs, the mean difference with its confidence interval, the SD of the difference scores, the paired correlation, and a clearly labelled standardised effect such as $d_z$ or $d_{av}$. Two sentences accommodate all of this, and together these quantities let any reader reconstruct the full paired analysis, compute either standardised effect, and plan a powered replication.
+
+For a multi-condition one-df contrast, report the contrast estimate, its SE or CI, and enough covariance information to reproduce the participant-level contrast variance. A full covariance matrix is especially valuable in reusable data and analysis supplements, where it spares future meta-analysts the reconstruction exercise entirely.
+
+## Conclusions
+
+A reported paired test can preserve the information needed to recover an omitted correlation. A standard variance identity recovers it from the marginal SDs and the difference-score SD, and the difference-score SD is itself identified by a paired $t$ or equivalent one-df $F$ whenever the mean difference and complete-pair sample size accompany the test. Exact $p$ values, paired-difference SEs, and ordinary paired-$t$ confidence intervals lead to the same contrast variance by shorter or longer paths, while a thresholded $p$ value narrows the correlation to a range. When a paper reports standardised effects instead, the ratio $d_{av}/d_z$ can be inverted --- exactly under equal marginal SDs through the one-half shortcut, and in general through the unequal-SD formula --- and the equivalent ratio of paired to covariance-omitting $t$ statistics reads the same identity as the precision gained by respecting the pairing. The two-condition case is in turn the simplest instance of a contrast-equivalent common correlation defined for any one-df repeated-measures contrast, including fully within-participant interactions.
+
+All of these reconstructions inherit the assumptions of their inputs, so the summaries must describe the same complete cases, scale, and analysis, and a value recovered from rounded published numbers should be labelled an implied correlation and accompanied by the extraction record. Used with those cautions, reconstruction turns routinely reported statistics into the covariance information that meta-analysis, power analysis, replication planning, and effect-size interpretation all require. Direct reporting by primary researchers would make the exercise unnecessary.
+
+## References
