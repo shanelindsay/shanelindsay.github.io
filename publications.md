@@ -71,7 +71,7 @@ Lucas, A. P., O'Connor, R. J., Riggs, K. J., & Lindsay, S. (2026). Tracking the 
 
 Roberts, T. E., Richards, B., Skarratt, P. A., Fischer, M. H., & Lindsay, S. (Under review). Respiratory phase and visuospatial attention: A replication and extension. *Manuscript under review*. [PDF]({{ '/papers/Roberts_et_al_2026_respiratory_phase_visuospatial_attention.pdf' | relative_url }}) · [PsyArXiv](https://osf.io/preprints/psyarxiv/n5ha3_v1).
 
-Terry, J., et al. (Under review). The fault in our STARS: The Statistics Anxiety Rating Scale does not measure statistics anxiety: A multi-lab, multi-study investigation. *Manuscript under review*.
+Terry, J., et al. (Under review). The fault in our STARS: International evidence that the Statistics Anxiety Rating Scale and the Revised Mathematics Anxiety Rating Scale overlap. *Manuscript under review*. [PDF]({{ '/papers/Terry_et_al_2026_fault_in_our_STARS.pdf' | relative_url }})
 
 Lindsay, S., & Wibroe, J. (Under review). No evidence that overnight sleep improves associative inference. *Manuscript under review*. [PsyArXiv](https://osf.io/preprints/psyarxiv/836jh_v1/).
 
