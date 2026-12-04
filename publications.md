@@ -79,4 +79,4 @@ Richards, B., Skarratt, P., Holle, H., & Lindsay, S. (Under review). Stage 2 pre
 
 ## Software
 
-Lindsay, S. (2026). *neuroresp: Open-source Python toolkit for measuring and modelling human breathing in neuroimaging and physiology* (Version 0.1.0) [Computer software]. [Overview]({{ '/neuroresp/' | relative_url }}) · [Interactive simulator]({{ '/explainers/breathing-simulator/' | relative_url }}) · [PyPI](https://pypi.org/project/neuroresp/) · [GitHub](https://github.com/shanelindsay/neuroresp)
+Lindsay, S. (2026). *neuroresp: Open-source Python toolkit for measuring and modelling human breathing in neuroimaging and physiology* (Version 0.1.1) [Computer software]. Zenodo. [DOI](https://doi.org/10.5281/zenodo.24832244) · [Overview]({{ '/neuroresp/' | relative_url }}) · [Interactive simulator]({{ '/explainers/breathing-simulator/' | relative_url }}) · [PyPI](https://pypi.org/project/neuroresp/) · [GitHub](https://github.com/shanelindsay/neuroresp)

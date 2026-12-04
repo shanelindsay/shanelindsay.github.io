@@ -10,7 +10,7 @@ published: true
 
 <p class="nr-actions">
   <a class="nr-btn nr-btn-primary" href="{{ '/explainers/breathing-simulator/' | relative_url }}">Open the interactive simulator &rarr;</a>
-  <a class="nr-btn" href="https://pypi.org/project/neuroresp/">PyPI (v0.1.0)</a>
+  <a class="nr-btn" href="https://pypi.org/project/neuroresp/">PyPI</a>
   <a class="nr-btn" href="https://github.com/shanelindsay/neuroresp">GitHub repository &amp; docs</a>
 </p>
 
@@ -54,4 +54,4 @@ Install `python -m pip install "neuroresp[meg]"` for raw MEG and EEG readers.
 
 ## Citation
 
-Lindsay, S. (2026). *neuroresp: Open-source Python toolkit for measuring and modelling human breathing in neuroimaging and physiology* (Version 0.1.0) [Computer software]. [PyPI](https://pypi.org/project/neuroresp/) · [GitHub](https://github.com/shanelindsay/neuroresp)
+Lindsay, S. (2026). *neuroresp: Open-source Python toolkit for measuring and modelling human breathing in neuroimaging and physiology* (Version 0.1.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24832244 · [PyPI](https://pypi.org/project/neuroresp/) · [GitHub](https://github.com/shanelindsay/neuroresp)
