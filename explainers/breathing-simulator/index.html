@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How breathing appears in different recordings | Shane Lindsay</title>
+<meta name="description" content="An interactive simulator showing how the same breaths look in airflow, nasal pressure, chest and abdomen bands, a pneumatic belt, ECG, finger pulse and MRI, and how lung mechanics, asthma and recording problems change them.">
+<style>
+  @font-face { font-family: "Newsreader"; font-weight: 500; font-display: swap; src: url("/fonts/newsreader-500.ttf") format("truetype"); }
+  @font-face { font-family: "Newsreader"; font-weight: 600; font-display: swap; src: url("/fonts/newsreader-600.ttf") format("truetype"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("/fonts/ibm-plex-sans-400.ttf") format("truetype"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("/fonts/ibm-plex-sans-500.ttf") format("truetype"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("/fonts/ibm-plex-sans-600.ttf") format("truetype"); }
+  :root { --ink: #15212b; --muted: #5d605e; --paper: #f5f1e7; --accent: #a63e2b; --blue: #205b90; --line: #d3d0c7; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 "IBM Plex Sans", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1320px; margin: 0 auto; padding: 32px 32px 72px; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:hover { color: var(--ink); }
+  .back { font-size: 15px; margin: 0 0 18px; }
+  h1 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: clamp(34px, 4vw, 52px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 14px; }
+  h2 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 28px; line-height: 1.2; margin: 52px 0 12px; }
+  .prose { max-width: 74ch; font-size: 17.5px; }
+  .prose p { margin: 0 0 1em; }
+  .prose li { margin: .45em 0; }
+  .prose li::marker { color: var(--accent); }
+  .topbar { display: flex; flex-wrap: wrap; gap: 8px 36px; align-items: baseline; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); padding: 12px 0; margin: 26px 0 0; font-size: 15px; }
+  .topbar .lbl { color: var(--muted); margin-right: 6px; }
+  .topbar label { margin-right: 14px; white-space: nowrap; }
+  .sep { color: #a3a49f; margin: 0 6px; }
+  .linkbtn { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .linkbtn:hover { color: var(--ink); }
+  .linkbtn.active { color: var(--ink); text-decoration: none; font-weight: 600; cursor: default; }
+  .tool { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 0 30px; margin-top: 14px; }
+  aside.controls { font-size: 14px; border-right: 1px solid var(--line); padding-right: 22px; }
+  .mode { margin: 2px 0 12px; font-size: 15px; }
+  .group { border-top: 1px solid var(--line); padding: 10px 0 4px; }
+  .group h3, .group summary { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 18px; line-height: 1.3; margin: 0 0 4px; }
+  details.group summary { cursor: pointer; list-style: none; }
+  details.group summary::-webkit-details-marker { display: none; }
+  details.group summary::before { content: "+"; display: inline-block; width: 1em; color: var(--muted); font-family: "IBM Plex Sans", sans-serif; }
+  details.group[open] summary::before { content: "\2212"; }
+  .group .note { color: var(--muted); font-size: 13px; margin: 2px 0 6px; }
+  .ctrl { margin: 7px 0 11px; }
+  .ctrl .row { display: flex; justify-content: space-between; gap: 10px; }
+  .ctrl .val { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ctrl code { display: block; font: 11.5px/1.3 var(--mono); color: #868882; margin-top: 1px; }
+  .ctrl .opts label { margin-right: 14px; white-space: nowrap; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; margin: 3px 0 0; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--line); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 16px; margin-top: -7px; background: var(--accent); border: 0; border-radius: 0; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--line); }
+  input[type=range]::-moz-range-thumb { width: 10px; height: 16px; background: var(--accent); border: 0; border-radius: 0; }
+  input[type=range]:disabled::-webkit-slider-thumb { background: #b9b7af; }
+  input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input[type=checkbox], input[type=radio] { accent-color: var(--ink); }
+  .box { font: inherit; font-size: 14px; background: transparent; color: var(--ink); border: 1px solid var(--ink); border-radius: 0; padding: 4px 10px; cursor: pointer; }
+  .box:hover { background: #ebe5d7; }
+  ul.strips { list-style: none; padding: 0; margin: 4px 0 8px; }
+  ul.strips li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
+  ul.strips li label { flex: 1; }
+  ul.strips li.na label { color: #a3a49f; }
+  ul.strips button { font: inherit; font-size: 13px; line-height: 1; width: 24px; height: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 0; cursor: pointer; padding: 0; }
+  ul.strips button:hover { border-color: var(--ink); }
+  ul.strips button:disabled { color: #c3c1b9; cursor: default; border-color: #e3dfd4; }
+  .copy { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 8px; }
+  .copy pre { white-space: pre-wrap; word-break: break-word; font: 12px/1.45 var(--mono); background: #ece6d8; padding: 10px; margin: 8px 0; }
+  .copy summary { cursor: pointer; color: var(--accent); margin-top: 8px; }
+  .small { font-size: 13px; color: var(--muted); }
+  .plots { min-width: 0; }
+  #status { color: var(--accent); min-height: 1.5em; margin: 0 0 2px; font-size: 14px; }
+  canvas { display: block; }
+  .lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(230px, .95fr); gap: 26px; margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .lower h3 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 18px; margin: 0 0 4px; }
+  .lower figure { margin: 0; min-width: 0; }
+  dl.numbers { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; align-items: baseline; }
+  dl.numbers dt { font-family: "Newsreader", Georgia, serif; font-size: 25px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; line-height: 1.1; }
+  dl.numbers dd { margin: 0; font-size: 14px; line-height: 1.35; color: var(--muted); }
+  .licence { font-size: 14px; color: var(--muted); margin-top: 52px; }
+  @media (max-width: 980px) {
+    .tool { grid-template-columns: 1fr; }
+    .plots { order: -1; margin-bottom: 18px; }
+    aside.controls { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 14px; }
+    .lower { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    dl.numbers { grid-column: 1 / -1; }
+  }
+  @media (max-width: 620px) {
+    main { padding: 20px 18px 56px; }
+    .lower { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<main>
+<p class="back"><a href="/research/">&larr; Research</a></p>
+<h1>How breathing appears in different recordings</h1>
+<div class="prose">
+<p>Breathing can be recorded as airflow at the mouth, pressure at the nose, movement of the chest and abdomen, or indirectly through the heart in an ECG or a finger pulse sensor. Each recording picks up the same breaths in its own way, and each has its own problems. This page simulates one person breathing at rest and shows what every recording would pick up. Change the breathing, the lungs or the recording set-up and all the recordings update together.</p>
+</div>
+
+<div class="topbar">
+  <div id="presets"><span class="lbl">Presets:</span><button type="button" class="linkbtn" data-preset="quiet_rest">Lying at rest</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-preset="seated_rest">Sitting at rest</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-preset="mild_bronchoconstriction">Asthma: mild narrowing</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-preset="moderate_bronchoconstriction">Asthma: moderate narrowing</button></div>
+  <div id="events"><span class="lbl">Add:</span><label><input type="checkbox" id="evSigh"> Sigh</label><label><input type="checkbox" id="evHold"> <span id="evHoldLabel">6 s breath hold</span></label><label><input type="checkbox" id="evSwallow"> Swallow</label></div>
+</div>
+
+<div class="tool">
+  <aside class="controls" aria-label="Simulator settings">
+    <div class="mode">Controls: <button type="button" class="linkbtn" data-mode="simple">Simple</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-mode="advanced">Advanced</button></div>
+    <div id="controlGroups"></div>
+    <section class="group">
+      <h3>Recordings</h3>
+      <p class="note">Tick the recordings to show. The arrows change their order.</p>
+      <ul class="strips" id="stripList"></ul>
+      <label><input type="checkbox" id="overlay"> Show the true breathing behind each recording</label>
+    </section>
+    <div class="copy">
+      <button type="button" class="box" id="copyPy">Copy Python call</button> <span class="small" id="copyStatus" role="status"></span>
+      <details><summary>Show the call</summary><pre id="pyCode"></pre></details>
+      <p class="small">Runs the same settings in <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a>, which saves every recording and the true breath timings to files. Random breath-to-breath variation will differ from this page.</p>
+    </div>
+  </aside>
+
+  <section class="plots" aria-label="Simulated recordings">
+    <p id="status" role="status"></p>
+    <canvas id="strips" role="img" aria-label="Simulated recordings stacked on a shared time axis"></canvas>
+    <div class="lower">
+      <figure><h3>Flow against volume</h3><canvas id="fv" role="img" aria-label="Flow plotted against lung volume for each breath"></canvas></figure>
+      <figure><h3>Chest against abdomen</h3><canvas id="km" role="img" aria-label="Chest band plotted against abdomen band for each breath"></canvas></figure>
+      <div><h3>Typical breath</h3><dl class="numbers" id="numbers"></dl></div>
+    </div>
+  </section>
+</div>
+
+<div class="prose">
+<h2>Things to try</h2>
+<ul>
+  <li>Add the 6 s breath hold. Airflow stops and the chest and abdomen bands stay flat, but the pneumatic belt drifts back towards zero, so a held breath can look like a slow breath out.</li>
+  <li>With belt clipping on, add a sigh. The belt flattens at its clipping level while airflow and the bands show the full deep breath.</li>
+  <li>Choose <em>Asthma: moderate narrowing</em>. Breathing out takes longer, expiratory flow peaks earlier, and the flow–volume loop shifts to the right as air is left in the lungs at the end of each breath.</li>
+  <li>Set the heart rate swing to zero. The height of each ECG beat still rises and falls with breathing, because the chest moves the heart relative to the electrodes.</li>
+  <li>Tick the MRI head shift, set the time per brain volume (TR) to 2 s in Advanced and the breathing rate to 24. Sampled once per volume, the trace shows a slow rhythm that isn’t there. Sampled several times within each volume, it follows the real breaths.</li>
+</ul>
+
+<h2>About the simulator</h2>
+<p>The page runs a JavaScript version of the breathing simulator in <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a>, an open-source Python toolkit for measuring breathing in physiology and brain imaging. A lung model produces one set of breaths. The breathing muscles pull air in through airways that resist the flow, and the elastic recoil of the lungs and chest wall pushes it out again. Each breath is shared between the chest and the abdomen, which do not always move in step. Every recording on the page is then worked out from those same breaths, with its own sensor behaviour added on top.</p>
+<p>Asthma is shown as narrowing of the airways at rest, which slows breathing out most. Many people with well-controlled asthma breathe normally at rest, so the presets show what narrowing does when it is present, and should not be read as typical of asthma in general. The settings are typical textbook values for adults at rest and have not been fitted to any particular person or group. The <a href="https://github.com/shanelindsay/neuroresp/blob/main/docs/simulation.md">neuroresp documentation</a> describes the model and its equations in more detail.</p>
+</div>
+
+<p class="licence">&copy; 2026 Shane Lindsay. Text and figures licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simulator code from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a> under the MIT licence.</p>
+</main>
+<script src="sim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
+
