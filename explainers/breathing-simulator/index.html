@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Breathing simulator | Shane Lindsay</title>
+<title>Neuroresp breathing simulator | Shane Lindsay</title>
 <meta name="description" content="A live breathing simulator: one lung model drives airflow, nasal pressure, thermistor, chest and abdomen bands, a pneumatic belt, capnography, ECG, finger pulse, thoracic impedance, MEG and MRI recordings, with presets for airway narrowing, stiff lungs and common recording problems.">
 <style>
   @font-face { font-family: "Newsreader"; font-weight: 500; font-display: swap; src: url("/fonts/newsreader-500.ttf") format("truetype"); }
@@ -80,6 +80,7 @@
   #status { margin: 0; }
   .tool.collapsed { grid-template-columns: minmax(0, 1fr); }
   .tool.collapsed aside.controls { display: none; }
+  #sideClose { display: none; float: right; padding: 2px 9px; }
   .zoom { font-size: 14px; white-space: nowrap; }
   .zoom .lbl { color: var(--muted); margin-right: 8px; }
   .zoom .box { padding: 0 8px; min-width: 28px; }
@@ -98,9 +99,11 @@
   dl.numbers dd { margin: 0; font-size: 14px; line-height: 1.35; color: var(--muted); }
   .licence { font-size: 14px; color: var(--muted); margin-top: 52px; }
   @media (max-width: 980px) {
-    .tool { grid-template-columns: 1fr; }
-    .plots { order: -1; margin-bottom: 18px; }
-    aside.controls { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 14px; }
+    .tool, .tool.collapsed { grid-template-columns: minmax(0, 1fr); }
+    aside.controls, .tool.collapsed aside.controls { display: none; position: fixed; top: 0; left: 0; bottom: 0; z-index: 20; width: min(360px, 92vw);
+      overflow-y: auto; background: var(--paper); border-right: 1px solid var(--ink); padding: 14px 18px 40px; }
+    .tool.drawer aside.controls { display: block; }
+    #sideClose { display: inline-block; }
     .lower { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     dl.numbers { grid-column: 1 / -1; }
   }
@@ -113,10 +116,7 @@
 <body>
 <main>
 <p class="back"><a href="/research/">&larr; Research</a></p>
-<h1>Breathing simulator</h1>
-<div class="prose">
-<p>One simulated person breathing, seen through many kinds of recording at once. <a href="https://neuropsychology.github.io/NeuroKit/">NeuroKit2</a> simulates each signal separately; here a single lung model drives them all, so each recording can be checked against the true breathing. A JavaScript port of the simulator in <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a>.</p>
-</div>
+<h1>Neuroresp breathing simulator</h1>
 
 <div class="topbar">
   <div id="views"><span class="lbl">View:</span><button type="button" class="linkbtn" data-view="live" title="Runs continuously; changes apply from the next breath.">Live</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-view="snapshot" title="A fixed recording that the Python call reproduces.">Snapshot</button> <button type="button" class="box" id="pause">Pause</button><span id="speedBox"><span class="lbl">Speed:</span><button type="button" class="linkbtn" data-speed="0.25">0.25&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="0.5">0.5&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="1">1&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="2">2&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="4">4&times;</button></span></div>
@@ -126,6 +126,7 @@
 
 <div class="tool" id="tool">
   <aside class="controls" id="sidebar" aria-label="Simulator settings">
+    <button type="button" class="box" id="sideClose">Close</button>
     <details class="group first" open>
       <summary>Recordings shown <span class="allnone"><button type="button" class="linkbtn" id="stripsAll">All</button><span class="sep">&middot;</span><button type="button" class="linkbtn" id="stripsNone">None</button></span></summary>
       <ul class="strips" id="stripList"></ul>
@@ -151,15 +152,18 @@
 </div>
 
 <div class="prose">
-<h2>About the model</h2>
-<p>Airway narrowing is modelled as extra resistance that grows as the lungs empty, plus uneven narrowing between lung regions. That slows breathing out, traps air at the end of each breath and tilts the top of the capnogram. Many people with well-controlled asthma breathe normally at rest, so the narrowing presets show the effect of narrowing when it is present. Settings are textbook values for resting adults and have not been fitted to any particular person or group. The <a href="https://github.com/shanelindsay/neuroresp/blob/main/docs/simulation.md">neuroresp documentation</a> gives the equations and a comparison with real recordings.</p>
+<h2>How it works</h2>
+<p>This is the breathing simulator from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a>, an open-source Python toolkit for measuring breathing in physiology and brain imaging, ported to JavaScript so it runs in the browser. Snapshot gives the same output as <code>simulate_respiration</code> in Python, and the Copy Python call button gives the matching call.</p>
+<p>The simulator is built on physics. Breathing muscles produce a pressure that drives air through airways with resistance into lungs with elastic recoil, and the resulting flow and volume are solved step by step. Narrowed airways, stiff lungs and air trapping come from changing the resistance and stiffness, with an optional second lung region that is narrowed more than the first. Each breath is shared between the ribcage and the abdomen, with a timing offset between them. A heartbeat clock that speeds up and slows down with breathing drives the ECG, finger pulse and impedance. Each recording is then calculated from these shared signals with its own sensor behaviour: nasal pressure that grows with the square of flow, thermal lag in the thermistor, drift and clipping in the belt, gas carried through the airways for the capnograph, and head movement for MEG and MRI.</p>
+<p><a href="https://neuropsychology.github.io/NeuroKit/">NeuroKit2</a> also simulates breathing, ECG and pulse signals, but generates each one separately from its own waveform model. Here every recording comes from the same simulated person, so you can see how each sensor changes the same breaths.</p>
+<p>Settings are textbook values for resting adults and have not been fitted to any particular person or group. The <a href="https://github.com/shanelindsay/neuroresp/blob/main/docs/simulation.md">neuroresp documentation</a> gives the equations and a comparison with real recordings.</p>
 </div>
 
 <p class="licence">&copy; 2026 Shane Lindsay. Text and figures licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simulator code from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a> under the MIT licence.</p>
 </main>
-<script src="sim.js"></script>
-<script src="stream.js"></script>
-<script src="app.js"></script>
+<script src="sim.js?v=202612040939"></script>
+<script src="stream.js?v=202612040939"></script>
+<script src="app.js?v=202612040939"></script>
 </body>
 </html>
 
