@@ -1045,7 +1045,7 @@
   // ------------------------------------------------------------------
   // Anatomy panel (Bell jar · Diagram · 3D + Concept B / Concept D Expand)
   // ------------------------------------------------------------------
-  var anatState = { hidden: false, expanded: false, mode: "3d" };
+  var anatState = { hidden: false, expanded: false, mode: "atlas" };
   var snapInspectT = null;
   var anatomy = window.BreathAnatomy && $("anatHost") ? new window.BreathAnatomy($("anatHost")) : null;
   if (anatomy) anatState.mode = anatomy.mode;
@@ -1088,7 +1088,7 @@
     if (useTheatre && panel.parentNode !== slot) slot.appendChild(panel);
     else if (!useTheatre && panel.parentNode !== deck) deck.insertBefore(panel, deck.firstChild);
     $("anatExpand").textContent = useTheatre ? "Collapse" : "Expand";
-    $("anatReset").hidden = anatState.mode !== "3d";
+    $("anatReset").hidden = (anatState.mode !== "3d" && anatState.mode !== "atlas");
     var showLayers = anatState.mode !== "jar";
     $("anatHeart").parentNode.hidden = !showLayers;
     $("anatRibs").parentNode.hidden = !showLayers;

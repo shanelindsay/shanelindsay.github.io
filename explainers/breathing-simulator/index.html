@@ -177,7 +177,7 @@
             <div class="anat-head">
               <h3>Anatomy</h3>
               <div class="anat-modes">
-                <button type="button" class="linkbtn" data-anat="jar">Bell jar</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-anat="diagram">Diagram</button><span class="sep">&middot;</span><button type="button" class="linkbtn active" data-anat="3d">3D</button><span class="sep">&middot;</span><button type="button" class="linkbtn" id="anatHide">Hide</button>
+                <button type="button" class="linkbtn" data-anat="jar">Bell jar</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-anat="diagram">Diagram</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-anat="3d">3D</button><span class="sep">&middot;</span><button type="button" class="linkbtn active" data-anat="atlas">3D Atlas</button><span class="sep">&middot;</span><button type="button" class="linkbtn" id="anatHide">Hide</button>
                 <button type="button" class="box" id="anatExpand" title="Open large 50/50 split view beside the recordings">Expand</button>
               </div>
             </div>
@@ -206,13 +206,14 @@
 <p>Settings are textbook values for resting adults and have not been fitted to any particular person or group. The <a href="https://github.com/shanelindsay/neuroresp/blob/main/docs/simulation.md">neuroresp documentation</a> gives the equations and a comparison with real recordings.</p>
 </div>
 
-<p class="licence">&copy; 2026 Shane Lindsay. Text and figures licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simulator code from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a> under the MIT licence.</p>
+<p class="licence">&copy; 2026 Shane Lindsay. Text and figures licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simulator code from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a> under the MIT licence. 3D anatomical meshes adapted from BodyParts3D (&copy; DBCLS, CC BY 4.0) via <a href="https://github.com/MervinR07/open-anatomy-3d">open-anatomy-3d</a>.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="sim.js?v=202612041038"></script>
-<script src="stream.js?v=202612041038"></script>
-<script src="anatomy.js?v=202612041038"></script>
-<script src="app.js?v=202612041038"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="sim.js?v=202612041045"></script>
+<script src="stream.js?v=202612041045"></script>
+<script src="anatomy.js?v=202612041045"></script>
+<script src="app.js?v=202612041045"></script>
 </body>
 </html>
 
