@@ -91,9 +91,28 @@
   select { font: inherit; font-size: 14.5px; color: var(--ink); background: transparent; border: 1px solid var(--ink); border-radius: 0; padding: 2px 6px; }
   .allnone { font-family: "IBM Plex Sans", sans-serif; font-weight: 400; font-size: 13.5px; margin-left: 10px; }
   #speedBox .lbl { color: var(--muted); margin-right: 6px; }
-  .lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(230px, .95fr); gap: 26px; margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
-  .lower h3 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 18px; margin: 0 0 4px; }
+  .workspace { min-width: 0; }
+  .workspace.theatre { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(0, 1.08fr); gap: 26px; align-items: start; }
+  #theatreSlot { display: none; min-width: 0; }
+  .workspace.theatre #theatreSlot { display: block; border-right: 1px solid var(--line); padding-right: 22px; }
+  .lower { display: grid; grid-template-columns: minmax(250px, 1.15fr) minmax(0, 1fr) minmax(0, 1fr) minmax(200px, .85fr); gap: 22px; margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .lower.no-anat, .workspace.theatre .lower { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(210px, .9fr); }
+  .lower h3, .anat-panel h3 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 18px; margin: 0; }
   .lower figure { margin: 0; min-width: 0; }
+  .anat-panel { min-width: 0; }
+  .anat-panel[hidden] { display: none; }
+  .anat-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 10px; margin-bottom: 4px; }
+  .anat-modes { font-size: 13.5px; white-space: nowrap; }
+  .anat-layers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; margin: 2px 0 6px; color: var(--muted); }
+  .anat-layers label { white-space: nowrap; color: var(--ink); }
+  .anat-stage { position: relative; width: 100%; height: 270px; touch-action: none; user-select: none; }
+  .workspace.theatre .anat-stage { height: 520px; }
+  .anat-gl { width: 100%; height: 100%; display: block; cursor: grab; }
+  .anat-gl:active { cursor: grabbing; }
+  .anat-svg { width: 100%; height: 100%; display: block; }
+  .anat-hint { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; pointer-events: none; font-size: 12px; }
+  .anat-caption { margin-top: 4px; font-variant-numeric: tabular-nums; min-height: 1.4em; }
+  #anatExpand, #anatShow { padding: 1px 8px; font-size: 13px; }
   dl.numbers { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; align-items: baseline; }
   dl.numbers dt { font-family: "Newsreader", Georgia, serif; font-size: 25px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; line-height: 1.1; }
   dl.numbers dd { margin: 0; font-size: 14px; line-height: 1.35; color: var(--muted); }
@@ -104,7 +123,10 @@
       overflow-y: auto; background: var(--paper); border-right: 1px solid var(--ink); padding: 14px 18px 40px; }
     .tool.drawer aside.controls { display: block; }
     #sideClose { display: inline-block; }
-    .lower { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .workspace.theatre { grid-template-columns: minmax(0, 1fr); }
+    .workspace.theatre #theatreSlot { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+    .workspace.theatre .anat-stage { height: 360px; }
+    .lower, .lower.no-anat, .workspace.theatre .lower { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     dl.numbers { grid-column: 1 / -1; }
   }
   @media (max-width: 620px) {
@@ -142,12 +164,33 @@
   </aside>
 
   <section class="plots" aria-label="Simulated recordings">
-    <div class="plothead"><div class="phl"><p id="status" role="status"></p></div><div class="zoom"><span class="lbl">Zoom</span><button type="button" class="box" id="zoomOut" title="Show more time (or Ctrl/&#8984; + scroll)" aria-label="Zoom out">&minus;</button><span id="spanLabel">30 s</span><button type="button" class="box" id="zoomIn" title="Show less time (or Ctrl/&#8984; + scroll)" aria-label="Zoom in">+</button></div></div>
-    <canvas id="strips" role="img" aria-label="Simulated recordings stacked on a shared time axis"></canvas>
-    <div class="lower">
-      <figure><h3>Flow against volume</h3><canvas id="fv" role="img" aria-label="Flow plotted against lung volume for each breath"></canvas></figure>
-      <figure><h3>Chest against abdomen</h3><canvas id="km" role="img" aria-label="Chest band plotted against abdomen band for each breath"></canvas></figure>
-      <div><h3>Statistics</h3><dl class="numbers" id="numbers"></dl></div>
+    <div class="plothead"><div class="phl"><button type="button" class="box" id="anatShow" hidden>Show anatomy</button><p id="status" role="status"></p></div><div class="zoom"><span class="lbl">Zoom</span><button type="button" class="box" id="zoomOut" title="Show more time (or Ctrl/&#8984; + scroll)" aria-label="Zoom out">&minus;</button><span id="spanLabel">30 s</span><button type="button" class="box" id="zoomIn" title="Show less time (or Ctrl/&#8984; + scroll)" aria-label="Zoom in">+</button></div></div>
+    <div class="workspace" id="workspace">
+      <div id="theatreSlot"></div>
+      <div class="workspace-main">
+        <canvas id="strips" role="img" aria-label="Simulated recordings stacked on a shared time axis"></canvas>
+        <div class="lower" id="lowerDeck">
+          <div class="anat-panel" id="anatPanel">
+            <div class="anat-head">
+              <h3>Anatomy</h3>
+              <div class="anat-modes">
+                <button type="button" class="linkbtn" data-anat="jar">Bell jar</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-anat="diagram">Diagram</button><span class="sep">&middot;</span><button type="button" class="linkbtn active" data-anat="3d">3D</button><span class="sep">&middot;</span><button type="button" class="linkbtn" id="anatHide">Hide</button>
+                <button type="button" class="box" id="anatExpand" title="Open large 50/50 split view beside the recordings">Expand</button>
+              </div>
+            </div>
+            <div class="anat-layers">
+              <label><input type="checkbox" id="anatHeart" checked> Heart</label>
+              <label><input type="checkbox" id="anatRibs" checked> Ribcage</label>
+              <label><input type="checkbox" id="anatBelt" checked> Belt</label>
+              <button type="button" class="linkbtn" id="anatReset">Reset view</button>
+            </div>
+            <div id="anatHost"></div>
+          </div>
+          <figure><h3>Flow against volume</h3><canvas id="fv" role="img" aria-label="Flow plotted against lung volume for each breath"></canvas></figure>
+          <figure><h3>Chest against abdomen</h3><canvas id="km" role="img" aria-label="Chest band plotted against abdomen band for each breath"></canvas></figure>
+          <div><h3>Statistics</h3><dl class="numbers" id="numbers"></dl></div>
+        </div>
+      </div>
     </div>
   </section>
 </div>
@@ -162,9 +205,11 @@
 
 <p class="licence">&copy; 2026 Shane Lindsay. Text and figures licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simulator code from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a> under the MIT licence.</p>
 </main>
-<script src="sim.js?v=202612040954"></script>
-<script src="stream.js?v=202612040954"></script>
-<script src="app.js?v=202612040954"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="sim.js?v=202612041015"></script>
+<script src="stream.js?v=202612041015"></script>
+<script src="anatomy.js?v=202612041015"></script>
+<script src="app.js?v=202612041015"></script>
 </body>
 </html>
 

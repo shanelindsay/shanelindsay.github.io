@@ -982,6 +982,7 @@
       };
       drawLoop($("fv"), win, loops, win.volume, win.flow, "Volume above resting level (L)", "Flow (L/s), breathing in up", true, "fv");
       drawLoop($("km"), win, loops, win.ab, win.rc, "Abdomen band (L)", "Chest band (L)", false, "km");
+      if (anatomy && !anatState.hidden) anatomy.update(stream.anatomyFrame());
       if (ts - lastLower > 250 || state.paused) {
         lastLower = ts;
         drawNumbers(stream.summary());
@@ -1035,10 +1036,94 @@
     drawLoop($("fv"), sim, summary, sim.volume, sim.flow, "Volume above resting level (L)", "Flow (L/s), breathing in up", true);
     drawLoop($("km"), sim, summary, sim.ab, sim.rc, "Abdomen band (L)", "Chest band (L)", false);
     drawNumbers(summary);
+    if (anatomy && !anatState.hidden) anatomy.update(snapshotAnatomyFrame(sim, snapInspectT));
     $("pyCode").textContent = pythonCall();
     syncZoom();
     window.__simOK = true;
   }
+
+  // ------------------------------------------------------------------
+  // Anatomy panel (Bell jar · Diagram · 3D + Concept B / Concept D Expand)
+  // ------------------------------------------------------------------
+  var anatState = { hidden: false, expanded: false, mode: "3d" };
+  var snapInspectT = null;
+  var anatomy = window.BreathAnatomy && $("anatHost") ? new window.BreathAnatomy($("anatHost")) : null;
+  if (anatomy) anatState.mode = anatomy.mode;
+
+  function snapshotAnatomyFrame(sim, tQuery) {
+    if (!sim || !sim.n) return null;
+    var t0 = snapshotT0(), sp = shownSpan();
+    var t = (tQuery !== null && tQuery !== undefined && isFinite(tQuery)) ? clamp(tQuery, 0, sim.params.duration_s) : (t0 + sp * 0.35);
+    var k = clamp(Math.round(t * sim.fs), 0, sim.n - 1);
+    var vol = sim.volume[k], pmus = sim.pmus ? sim.pmus[k] : 0;
+    var beats = sim.beats || [], beatFlash = 0;
+    for (var b = 0; b < beats.length; b++) {
+      var dtb = t - beats[b];
+      if (dtb >= 0 && dtb < 0.28) { beatFlash = Math.max(beatFlash, Math.exp(-Math.pow((dtb - 0.05) / 0.065, 2))); }
+    }
+    var vMid = S.median(sim.volume);
+    return {
+      t: t, flow: sim.flow[k], vol: vol,
+      vFast: sim.volFast ? sim.volFast[k] : 0.5 * vol,
+      vSlow: sim.volSlow ? sim.volSlow[k] : 0.5 * vol,
+      rc: sim.rc[k], ab: sim.ab[k], pmus: pmus,
+      alv: sim.alveolar ? sim.alveolar[k] : (sim.flow[k] * -4.0),
+      closed: sim.closed ? !!sim.closed[k] : false,
+      clipped: sim.clipped ? !!sim.clipped[k] : false,
+      co2: sim.capno ? sim.capno[k] : 0,
+      beatFlash: beatFlash, hr: sim.params.heart_rate_bpm || 68,
+      het: sim.params.ventilation_heterogeneity || 0,
+      vMid: vMid, vt: sim.params.vt_l || 0.5, rcFrac: sim.params.rc_fraction || 0.4
+    };
+  }
+
+  function syncAnatomyUI() {
+    var panel = $("anatPanel"), deck = $("lowerDeck"), ws = $("workspace"), slot = $("theatreSlot");
+    if (!panel) return;
+    panel.hidden = anatState.hidden;
+    $("anatShow").hidden = !anatState.hidden;
+    deck.classList.toggle("no-anat", anatState.hidden);
+    var useTheatre = anatState.expanded && !anatState.hidden;
+    ws.classList.toggle("theatre", useTheatre);
+    if (useTheatre && panel.parentNode !== slot) slot.appendChild(panel);
+    else if (!useTheatre && panel.parentNode !== deck) deck.insertBefore(panel, deck.firstChild);
+    $("anatExpand").textContent = useTheatre ? "Collapse" : "Expand";
+    $("anatReset").hidden = anatState.mode !== "3d";
+    var showLayers = anatState.mode !== "jar";
+    $("anatHeart").parentNode.hidden = !showLayers;
+    $("anatRibs").parentNode.hidden = !showLayers;
+    $("anatBelt").parentNode.hidden = !showLayers;
+    document.querySelectorAll("[data-anat]").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.anat === anatState.mode);
+    });
+    if (anatomy && !anatState.hidden) {
+      anatomy.resize();
+      if (live() && stream) anatomy.update(stream.anatomyFrame());
+      else if (lastSim && !lastSim.live) anatomy.update(snapshotAnatomyFrame(lastSim, snapInspectT));
+    }
+    schedule();
+  }
+
+  document.querySelectorAll("[data-anat]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (!anatomy) return;
+      anatState.mode = b.dataset.anat;
+      anatomy.setMode(anatState.mode);
+      anatState.mode = anatomy.mode;
+      syncAnatomyUI();
+    });
+  });
+  $("anatHeart").addEventListener("change", function (e) { if (anatomy) anatomy.setLayers({ heart: e.target.checked }); });
+  $("anatRibs").addEventListener("change", function (e) { if (anatomy) anatomy.setLayers({ ribs: e.target.checked }); });
+  $("anatBelt").addEventListener("change", function (e) { if (anatomy) anatomy.setLayers({ belt: e.target.checked }); });
+  $("anatReset").addEventListener("click", function () { if (anatomy) anatomy.resetCamera(); });
+  $("anatExpand").addEventListener("click", function () {
+    anatState.expanded = !anatState.expanded;
+    if (anatState.expanded && !narrowQuery.matches) { $("tool").classList.add("collapsed"); syncSideToggle(); }
+    syncAnatomyUI();
+  });
+  $("anatHide").addEventListener("click", function () { anatState.hidden = true; anatState.expanded = false; syncAnatomyUI(); });
+  $("anatShow").addEventListener("click", function () { anatState.hidden = false; syncAnatomyUI(); });
 
   // ------------------------------------------------------------------
   // Wiring
@@ -1113,6 +1198,10 @@
     cv.setPointerCapture(e.pointerId);
   });
   cv.addEventListener("pointermove", function (e) {
+    if (!drag && !live() && lastSim && !lastSim.live && anatomy && !anatState.hidden) {
+      var ht = timeAt(e.clientX);
+      if (ht !== null) { snapInspectT = ht; anatomy.update(snapshotAnatomyFrame(lastSim, ht)); }
+    }
     if (!drag) return;
     var dx = e.clientX - drag.x;
     if (Math.abs(dx) > 4) drag.moved = true;
@@ -1141,13 +1230,14 @@
     }
   });
   var resizeTimer = null;
-  window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(schedule, 120); });
+  window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { if (anatomy) anatomy.resize(); schedule(); }, 120); });
 
   if (/[?&]view=snapshot/.test(location.search)) state.view = "snapshot";
   renderEvents();
   renderControls();
   renderStripList();
   syncZoom();
+  syncAnatomyUI();
   if (live()) startLive(); else render();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
 })();

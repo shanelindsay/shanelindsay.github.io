@@ -52,7 +52,7 @@
     this.u = 0; this.bx = 0; this.by = 0; this.rail = null; this.railQ = undefined; this.nextRail = 0;
     this.volMid = 0; this.volFloor = 0; this.nextMid = 0; this.uv = null;
     this.nextShotT = 0; this.shotInVol = 0; this.mri = [];
-    this.ecgN = 0; this.cycles = 0; this.prevHr = 0; this.nextHalf = 0.5; this.ecgClear = -1; this.pulseClear = -1;
+    this.ecgN = 0; this.cycles = 0; this.prevHr = 0; this.nextHalf = 0.5; this.ecgClear = -1; this.pulseClear = -1; this.lastBeatT = -10; this.vFast = 0; this.vSlow = 0;
     this.capEng = null; this.capKey = null; this.thermY = 0; this.flowMs = 0.04; this.rcMid = 0; this.pitchY = 0; this.driftAp = 0; this.driftPi = 0;
     this.sighW = []; this.holdW = []; this.swallowW = []; this.looseW = []; this.breaths = [];
     this.n = 0;
@@ -141,6 +141,7 @@
   };
 
   L.beat = function (tb, k) {
+    this.lastBeatT = tb;
     var p = this.p, fs = this.fs, vt = p.vt_l, i, vb = this.interpRing(this.vol, tb, k);
     var amp = 1 + p.qrs_mod_depth * (2 * (vb - this.volFloor) / vt - 1);
     var lo = Math.max(0, Math.ceil((tb - 0.27) * ECG_FS)), hi = Math.ceil((tb + 0.48) * ECG_FS);
@@ -238,6 +239,8 @@
     }
     this.qFast = units.length === 1 ? 0.5 * q : qu[0];
     this.qSlow = units.length === 1 ? 0.5 * q : qu[1];
+    this.vFast = units.length === 1 ? 0.5 * v : this.uv[0];
+    this.vSlow = units.length === 1 ? 0.5 * v : this.uv[1];
     this.vol.set(k, v); this.flow.set(k, q); this.pmus.set(k, pm); this.g.set(k, g); this.closed.set(k, closed);
 
     var rcf = p.rc_fraction, lag = p.rc_ab_lag_s;
@@ -390,6 +393,23 @@
       breaths: this.breaths.filter(function (b) { return b.lo >= iStart && b.hi <= iEnd; })
         .map(function (b) { return Object.assign({}, b, { lo: b.lo - iStart, hi: b.hi - iStart }); }),
       basePmax: this.basePmax
+    };
+  };
+
+  L.anatomyFrame = function () {
+    if (this.n <= 0) return null;
+    var k = this.n - 1, p = this.p, t = k / this.fs;
+    var vol = this.vol.get(k), pmus = this.pmus.get(k), flow = this.flow.get(k);
+    var dtb = t - this.lastBeatT;
+    var beatFlash = (dtb >= 0 && dtb < 0.28) ? Math.exp(-Math.pow((dtb - 0.05) / 0.065, 2)) : 0;
+    return {
+      t: t, flow: flow, vol: vol, vFast: this.vFast, vSlow: this.vSlow,
+      rc: this.rc.get(k), ab: this.ab.get(k), pmus: pmus,
+      alv: vol / Math.max(0.02, p.compliance_l_cmh2o) - pmus,
+      closed: !!this.closed.get(k), clipped: !!this.clipped.get(k),
+      co2: this.capMix.get(k), beatFlash: beatFlash,
+      hr: this.prevHr * 60 || p.heart_rate_bpm,
+      het: p.ventilation_heterogeneity || 0, vMid: this.volMid, vt: p.vt_l, rcFrac: p.rc_fraction
     };
   };
 

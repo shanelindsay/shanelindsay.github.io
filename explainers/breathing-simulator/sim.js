@@ -238,23 +238,27 @@
 
   function solveLung(pmus, closed, fs, prm, v0) {
     var n = pmus.length, units = lungUnits(prm), g = glotticConductance(closed, fs);
-    var vol = new Float64Array(n), flow = new Float64Array(n), alv = new Float64Array(n), uf = [];
+    var vol = new Float64Array(n), flow = new Float64Array(n), alv = new Float64Array(n), uf = [], uvs = [];
     units.forEach(function (u) {
       var uv = new Float64Array(n), q = new Float64Array(n), v = u.share * (v0 || 0), i;
       uv[0] = v;
       for (i = 0; i < n - 1; i++) { v = stepUnit(u, v, pmus[i], pmus[i + 1], g[i], g[i + 1], fs); uv[i + 1] = v; }
       for (i = 0; i < n; i++) { q[i] = unitFlow(u, uv[i], pmus[i], g[i], closed[i]); vol[i] += uv[i]; flow[i] += q[i]; }
-      uf.push(q);
+      uf.push(q); uvs.push(uv);
     });
-    var flowFast, flowSlow;
+    var flowFast, flowSlow, volFast, volSlow;
     if (units.length === 1) {
       flowFast = new Float64Array(n); flowSlow = new Float64Array(n);
-      for (var j = 0; j < n; j++) { flowFast[j] = 0.5 * flow[j]; flowSlow[j] = 0.5 * flow[j]; }
-    } else { flowFast = uf[0]; flowSlow = uf[1]; }
+      volFast = new Float64Array(n); volSlow = new Float64Array(n);
+      for (var j = 0; j < n; j++) {
+        flowFast[j] = 0.5 * flow[j]; flowSlow[j] = 0.5 * flow[j];
+        volFast[j] = 0.5 * vol[j]; volSlow[j] = 0.5 * vol[j];
+      }
+    } else { flowFast = uf[0]; flowSlow = uf[1]; volFast = uvs[0]; volSlow = uvs[1]; }
     var invC = 1 / prm.compliance_l_cmh2o;
     for (var k = 0; k < n; k++) alv[k] = vol[k] * invC - pmus[k];
     var split = splitChestWall(vol, flow, fs, prm.rc_fraction, prm.rc_ab_lag_s, pmus, closed);
-    return { pmus: pmus, flow: flow, flowFast: flowFast, flowSlow: flowSlow, volume: vol, alveolar: alv, rc: split[0], ab: split[1] };
+    return { pmus: pmus, flow: flow, flowFast: flowFast, flowSlow: flowSlow, volFast: volFast, volSlow: volSlow, volume: vol, alveolar: alv, rc: split[0], ab: split[1] };
   }
 
   var calibrationCache = {};
@@ -850,8 +854,12 @@
       pressure: sens.pressure, belt: sens.belt, clipped: sens.clipped, rail: sens.rail,
       looseWindows: sens.looseWindows.map(function (w) { return [w[0] / fs, w[1] / fs]; }),
       mriVolTime: sens.mriVolTime, mriVol: sens.mriVol, mriSubTime: sens.mriSubTime, mriSub: sens.mriSub,
-      pe: sens.pe.subarray(0, n), ecgTime: sens.ecgTime, ecg: sens.ecg, ppg: sens.ppg
-      , capno: sens.capno, therm: sens.therm, imped: sens.imped, megAp: sens.megAp, megPitch: sens.megPitch, bold: sens.bold
+      pe: sens.pe.subarray(0, n), ecgTime: sens.ecgTime, ecg: sens.ecg, beats: sens.beats, ppg: sens.ppg,
+      closed: core.closed ? core.closed.subarray(0, n) : null,
+      alveolar: core.alveolar ? core.alveolar.subarray(0, n) : null,
+      volFast: core.volFast ? core.volFast.subarray(0, n) : null,
+      volSlow: core.volSlow ? core.volSlow.subarray(0, n) : null,
+      capno: sens.capno, therm: sens.therm, imped: sens.imped, megAp: sens.megAp, megPitch: sens.megPitch, bold: sens.bold
     };
   }
 
