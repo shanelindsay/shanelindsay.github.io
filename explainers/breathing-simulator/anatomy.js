@@ -93,22 +93,20 @@
     try {
       this.renderer = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
       this.renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
-      this.renderer.toneMapping = T.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 0.88;
-      if (T.sRGBEncoding !== undefined) this.renderer.outputEncoding = T.sRGBEncoding;
+      this.renderer.toneMapping = T.NoToneMapping;
 
       this.scene = new T.Scene();
       this.camera = new T.PerspectiveCamera(35, 1, 0.1, 40);
 
       // Warm museum-atlas 3-point studio lighting
-      this.scene.add(new T.HemisphereLight(0xfff8ec, 0xb8aa96, 0.52));
-      var key = new T.DirectionalLight(0xfff4e2, 0.78);
-      key.position.set(4.5, 6.5, 7.5);
+      this.scene.add(new T.HemisphereLight(0xfffaf2, 0xa89b88, 0.65));
+      var key = new T.DirectionalLight(0xfff6e8, 0.82);
+      key.position.set(4.0, 6.0, 7.5);
       this.scene.add(key);
-      var fill = new T.DirectionalLight(0xc8dcef, 0.32);
-      fill.position.set(-5.5, 2.5, 4.0);
+      var fill = new T.DirectionalLight(0xc2d8ec, 0.38);
+      fill.position.set(-5.0, 2.0, 4.0);
       this.scene.add(fill);
-      var rim = new T.DirectionalLight(0xf2d4bc, 0.28);
+      var rim = new T.DirectionalLight(0xf5dbc6, 0.30);
       rim.position.set(-1.5, -2.5, -6.5);
       this.scene.add(rim);
 
@@ -151,11 +149,11 @@
 
       mats.lung_r = new T.MeshPhysicalMaterial({
         color: 0x2a668a, roughness: 0.38, clearcoat: 0.28, clearcoatRoughness: 0.35,
-        transparent: true, opacity: 0.56, depthWrite: false, side: T.DoubleSide
+        transparent: true, opacity: 0.92, side: T.DoubleSide
       });
       mats.lung_l = new T.MeshPhysicalMaterial({
         color: 0x1e567a, roughness: 0.40, clearcoat: 0.24, clearcoatRoughness: 0.35,
-        transparent: true, opacity: 0.84
+        transparent: true, opacity: 0.92
       });
       mats.bronchi = new T.MeshPhysicalMaterial({
         color: 0xc87d63, roughness: 0.44, clearcoat: 0.15, emissive: 0xb85a30, emissiveIntensity: 0.0
@@ -167,12 +165,12 @@
         emissive: HEART_FLASH, emissiveIntensity: 0.10
       });
       mats.diaphragm = new T.MeshPhysicalMaterial({ color: 0xa64330, roughness: 0.54, clearcoat: 0.10, side: T.DoubleSide });
-      mats.ribs_l = new T.MeshStandardMaterial({ color: 0xc9bc9f, roughness: 0.54, transparent: true, opacity: 0.92 });
-      mats.ribs_r = new T.MeshStandardMaterial({ color: 0xc9bc9f, roughness: 0.54, transparent: true, opacity: 0.24, depthWrite: false });
+      mats.ribs_l = new T.MeshStandardMaterial({ color: 0xd6cbb4, roughness: 0.52, transparent: true, opacity: 0.94 });
+      mats.ribs_r = new T.MeshStandardMaterial({ color: 0xd6cbb4, roughness: 0.54, transparent: true, opacity: 0.24, depthWrite: false });
       mats.costal_l = new T.MeshStandardMaterial({ color: 0xbeb49f, roughness: 0.52, transparent: true, opacity: 0.86 });
       mats.costal_r = new T.MeshStandardMaterial({ color: 0xbeb49f, roughness: 0.52, transparent: true, opacity: 0.22, depthWrite: false });
-      mats.sternum = new T.MeshStandardMaterial({ color: 0xc9bc9f, roughness: 0.54, transparent: true, opacity: 0.90 });
-      mats.spine_thoracic = new T.MeshStandardMaterial({ color: 0xcfc4ae, roughness: 0.55, transparent: true, opacity: 0.84 });
+      mats.sternum = new T.MeshStandardMaterial({ color: 0xd6cbb4, roughness: 0.52, transparent: true, opacity: 0.92 });
+      mats.spine_thoracic = new T.MeshStandardMaterial({ color: 0xcfc4ae, roughness: 0.55, transparent: true, opacity: 0.92 });
 
       gltf.scene.traverse(function (obj) {
         if (!obj.isMesh) return;
@@ -194,6 +192,42 @@
       });
 
       group.add(gltf.scene);
+
+      // Subtle translucent outer pleural lung lobes fitted around the real CT bronchial trees
+      function makeLobeShell(isLeft) {
+        var pts = [], st = 24, i;
+        for (i = 0; i <= st; i++) {
+          var u = i / st, y = (u - 0.5) * 1.92;
+          var r = Math.sin(Math.PI * Math.pow(u, 0.72)) * 0.56;
+          if (u < 0.14) r *= 0.88 + 0.12 * (u / 0.14);
+          pts.push(new T.Vector2(Math.max(0.015, r), y));
+        }
+        var geo = new T.LatheGeometry(pts, 28), pos = geo.attributes.position;
+        for (i = 0; i < pos.count; i++) {
+          var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          if ((isLeft && x < 0) || (!isLeft && x > 0)) x *= 0.58;
+          if (isLeft && x < 0.08 && y < 0.15 && y > -0.78 && z > -0.20) {
+            x += 0.24 * Math.exp(-Math.pow((y + 0.30) / 0.34, 2));
+          }
+          if (y < -0.75) y += 0.14 * (1 - Math.min(1, (x * x + z * z) / 0.34));
+          pos.setXYZ(i, x, y, z * 0.86);
+        }
+        geo.computeVertexNormals();
+        return geo;
+      }
+      mats.pleura_r = new T.MeshPhysicalMaterial({
+        color: 0x2a668a, roughness: 0.42, clearcoat: 0.18, transparent: true, opacity: 0.22, depthWrite: false, side: T.DoubleSide
+      });
+      mats.pleura_l = new T.MeshPhysicalMaterial({
+        color: 0x205b82, roughness: 0.42, clearcoat: 0.18, transparent: true, opacity: 0.34, depthWrite: false, side: T.DoubleSide
+      });
+      var prMesh = new T.Mesh(makeLobeShell(false), mats.pleura_r);
+      prMesh.position.set(-0.54, 0.02, -0.02); prMesh.renderOrder = 3;
+      var plMesh = new T.Mesh(makeLobeShell(true), mats.pleura_l);
+      plMesh.position.set(0.54, 0.06, -0.02); plMesh.renderOrder = 3;
+      group.add(prMesh, plMesh);
+      parts.pleura_r = { node: prMesh, basePos: prMesh.position.clone(), baseScale: prMesh.scale.clone(), baseRot: prMesh.rotation.clone() };
+      parts.pleura_l = { node: plMesh, basePos: plMesh.position.clone(), baseScale: plMesh.scale.clone(), baseRot: plMesh.rotation.clone() };
 
       // Airflow arrow above larynx + abdominal scanner belt below costal margin
       var aGrp = new T.Group();
@@ -257,11 +291,20 @@
       var sF = 1 + 0.34 * vf;
       pt.lung_r.node.scale.set(pt.lung_r.baseScale.x * sF, pt.lung_r.baseScale.y * (0.98 + 0.16 * vf), pt.lung_r.baseScale.z * sF);
     }
+    if (pt.pleura_r) {
+      var sPR = 1 + 0.40 * vf;
+      pt.pleura_r.node.scale.set(sPR, 0.96 + 0.18 * vf, sPR);
+    }
     if (pt.lung_l) {
       var sS = 1 + 0.34 * vs;
       pt.lung_l.node.scale.set(pt.lung_l.baseScale.x * sS, pt.lung_l.baseScale.y * (0.98 + 0.16 * vs), pt.lung_l.baseScale.z * sS);
       var trap = f.het > 0.02 ? clamp((vs - vf * 0.6) * 2.2 + f.het * 0.55, 0, 1) : 0;
       ms.lung_l.color.setRGB(0.12 + 0.66 * trap, 0.34 + 0.15 * trap, 0.48 - 0.30 * trap);
+      if (pt.pleura_l) {
+        var sPL = 1 + 0.40 * vs;
+        pt.pleura_l.node.scale.set(sPL, 0.96 + 0.18 * vs, sPL);
+        ms.pleura_l.color.setRGB(0.12 + 0.66 * trap, 0.35 + 0.15 * trap, 0.51 - 0.32 * trap);
+      }
     }
     if (pt.bronchi) {
       var sb = 1 + 0.16 * vf;
