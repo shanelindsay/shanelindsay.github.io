@@ -65,6 +65,7 @@
 
   // The live view always runs the lung model; the simple waveform exists only as a snapshot.
   function live() { return state.view === "live"; }
+  function isRec() { return state.view === "reconstruct"; }
   function mech() { return live() || state.model === "mechanics"; }
 
   // ------------------------------------------------------------------
@@ -414,11 +415,30 @@
     render();
   }
 
+  function syncViewShell() {
+    var rec = isRec();
+    document.querySelectorAll("[data-view]").forEach(function (b) { b.classList.toggle("active", b.dataset.view === state.view); });
+    $("forwardSidebar").hidden = rec;
+    $("reconstructSidebar").hidden = !rec;
+    $("forwardHead").hidden = rec;
+    $("workspace").hidden = rec;
+    $("reconstructPanel").hidden = !rec;
+    $("presets").style.display = rec ? "none" : "";
+    $("events").style.display = rec ? "none" : "";
+    $("pause").style.display = live() ? "" : "none";
+    $("speedBox").style.display = live() ? "" : "none";
+  }
+
   function setView(v) {
     if (v === state.view) return;
     state.view = v;
     liveRanges = {};
     if (live()) startLive(); else stopLive();
+    syncViewShell();
+    if (isRec()) {
+      if (window.ReconstructView) window.ReconstructView.activate();
+      return;
+    }
     renderEvents(); renderControls(); renderStripList(); syncZoom(); schedule();
   }
 
@@ -922,6 +942,7 @@
   // ------------------------------------------------------------------
   var lastSim = null, pending = false;
   function schedule() {
+    if (isRec()) return;
     if (live()) { applyLiveSettings(); liveDirty = true; return; }
     if (pending) return;
     pending = true;
@@ -1151,7 +1172,7 @@
       tool.classList.toggle("collapsed");
       try { localStorage.setItem("breathSimSidebar", tool.classList.contains("collapsed") ? "hidden" : "shown"); } catch (e) { /* private mode */ }
     }
-    syncSideToggle(); liveRanges = {}; schedule();
+    syncSideToggle(); liveRanges = {}; if (isRec()) { if (window.ReconstructView) window.ReconstructView.resize(); } else schedule();
   });
   $("sideClose").addEventListener("click", function () { $("tool").classList.remove("drawer"); syncSideToggle(); });
   narrowQuery.addEventListener("change", function () { $("tool").classList.remove("drawer"); syncSideToggle(); schedule(); });
@@ -1230,15 +1251,19 @@
     }
   });
   var resizeTimer = null;
-  window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { if (anatomy) anatomy.resize(); schedule(); }, 120); });
+  window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { if (isRec()) { if (window.ReconstructView) window.ReconstructView.resize(); return; } if (anatomy) anatomy.resize(); schedule(); }, 120); });
 
   if (/[?&]view=snapshot/.test(location.search)) state.view = "snapshot";
+  else if (/[?&]view=reconstruct/.test(location.search)) state.view = "reconstruct";
   renderEvents();
   renderControls();
   renderStripList();
   syncZoom();
   syncAnatomyUI();
-  if (live()) startLive(); else render();
+  syncViewShell();
+  if (isRec()) { if (window.ReconstructView) window.ReconstructView.activate(); }
+  else if (live()) startLive();
+  else render();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
 })();
 

@@ -119,6 +119,23 @@
   dl.numbers { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; align-items: baseline; }
   dl.numbers dt { font-family: "Newsreader", Georgia, serif; font-size: 25px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; line-height: 1.1; }
   dl.numbers dd { margin: 0; font-size: 14px; line-height: 1.35; color: var(--muted); }
+  .plothead[hidden], #workspace[hidden], #reconstructPanel[hidden], #forwardSidebar[hidden], #reconstructSidebar[hidden] { display: none !important; }
+  .rec-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; font-size: 13.5px; color: var(--muted); margin: 0 0 8px; }
+  .rec-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .rec-sw { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--ink); }
+  .rec-sw-band { height: 10px; background: rgba(32, 91, 144, 0.22); border-top: 1.5px solid var(--blue); border-bottom: 1.5px solid rgba(32, 91, 144, 0.35); }
+  .rec-sw-real { border-top: 2px dashed var(--accent); }
+  .rec-msg { color: var(--accent); margin-left: auto; }
+  .rec-summary { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .rec-summary h3 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 18px; margin: 0 0 8px; }
+  dl.numbers.rec-nums { grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: 10px 22px; }
+  dl.numbers.rec-nums dt { text-align: left; grid-row: 1; }
+  dl.numbers.rec-nums dd { grid-row: 2; }
+  @media (max-width: 980px) {
+    dl.numbers.rec-nums { grid-template-columns: auto 1fr; }
+    dl.numbers.rec-nums dt { text-align: right; grid-row: auto; }
+    dl.numbers.rec-nums dd { grid-row: auto; }
+  }
   .licence { font-size: 14px; color: var(--muted); margin-top: 52px; }
   @media (max-width: 980px) {
     .tool, .tool.collapsed { grid-template-columns: minmax(0, 1fr); }
@@ -145,7 +162,7 @@
 
 <div class="topbar">
   <button type="button" class="box" id="sideToggle" aria-controls="sidebar" aria-expanded="true">&#9776; Hide settings</button>
-  <div id="views"><span class="lbl">View:</span><button type="button" class="linkbtn" data-view="live" title="Runs continuously; changes apply from the next breath.">Live</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-view="snapshot" title="A fixed recording that the Python call reproduces.">Snapshot</button> <button type="button" class="box" id="pause">Pause</button><span id="speedBox"><span class="lbl">Speed:</span><button type="button" class="linkbtn" data-speed="0.25">0.25&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="0.5">0.5&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="1">1&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="2">2&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="4">4&times;</button></span></div>
+  <div id="views"><span class="lbl">View:</span><button type="button" class="linkbtn" data-view="live" title="Runs continuously; changes apply from the next breath.">Live</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-view="snapshot" title="A fixed recording that the Python call reproduces.">Snapshot</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-view="reconstruct" title="Reconstruct unobserved sensors with 90% credible bands from real or synthetic recordings.">Reconstruct</button> <button type="button" class="box" id="pause">Pause</button><span id="speedBox"><span class="lbl">Speed:</span><button type="button" class="linkbtn" data-speed="0.25">0.25&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="0.5">0.5&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="1">1&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="2">2&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="4">4&times;</button></span></div>
   <div id="presets"><label><span class="lbl">Breathing:</span><select id="breathingSel" aria-label="Breathing preset"></select></label><label><span class="lbl">Recording problem:</span><select id="problemSel" aria-label="Recording problem"></select></label></div>
   <div id="events"></div>
 </div>
@@ -153,6 +170,7 @@
 <div class="tool" id="tool">
   <aside class="controls" id="sidebar" aria-label="Simulator settings">
     <button type="button" class="box" id="sideClose">Close</button>
+    <div id="forwardSidebar">
     <details class="group first" open>
       <summary>Recordings shown <span class="allnone"><button type="button" class="linkbtn" id="stripsAll">All</button><span class="sep">&middot;</span><button type="button" class="linkbtn" id="stripsNone">None</button></span></summary>
       <ul class="strips" id="stripList"></ul>
@@ -164,10 +182,12 @@
       <button type="button" class="box" id="copyPy" title="Runs the snapshot settings in neuroresp, which saves every recording and the true breath timings to files. Random breath-to-breath variation will differ from this page.">Copy Python call</button> <span class="small" id="copyStatus" role="status"></span>
       <details><summary>Show the call</summary><pre id="pyCode"></pre></details>
     </div>
+    </div>
+    <div id="reconstructSidebar" hidden></div>
   </aside>
 
   <section class="plots" aria-label="Simulated recordings">
-    <div class="plothead"><div class="phl"><button type="button" class="box" id="anatShow" hidden>Show anatomy</button><p id="status" role="status"></p></div><div class="zoom"><span class="lbl">Zoom</span><button type="button" class="box" id="zoomOut" title="Show more time (or Ctrl/&#8984; + scroll)" aria-label="Zoom out">&minus;</button><span id="spanLabel">30 s</span><button type="button" class="box" id="zoomIn" title="Show less time (or Ctrl/&#8984; + scroll)" aria-label="Zoom in">+</button></div></div>
+    <div class="plothead" id="forwardHead"><div class="phl"><button type="button" class="box" id="anatShow" hidden>Show anatomy</button><p id="status" role="status"></p></div><div class="zoom"><span class="lbl">Zoom</span><button type="button" class="box" id="zoomOut" title="Show more time (or Ctrl/&#8984; + scroll)" aria-label="Zoom out">&minus;</button><span id="spanLabel">30 s</span><button type="button" class="box" id="zoomIn" title="Show less time (or Ctrl/&#8984; + scroll)" aria-label="Zoom in">+</button></div></div>
     <div class="workspace" id="workspace">
       <div id="theatreSlot"></div>
       <div class="workspace-main">
@@ -195,6 +215,7 @@
         </div>
       </div>
     </div>
+    <div id="reconstructPanel" hidden></div>
   </section>
 </div>
 
@@ -203,17 +224,20 @@
 <p>This is the breathing simulator from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a>, an open-source Python toolkit for measuring breathing in physiology and brain imaging, ported to JavaScript so it runs in the browser. Snapshot gives the same output as <code>simulate_respiration</code> in Python, and the Copy Python call button gives the matching call.</p>
 <p>The simulator is built on physics. Breathing muscles produce a pressure that drives air through airways with resistance into lungs with elastic recoil, and the resulting flow and volume are solved step by step. Narrowed airways, stiff lungs and air trapping come from changing the resistance and stiffness, with an optional second lung region that is narrowed more than the first. Each breath is shared between the ribcage and the abdomen, with a timing offset between them. A heartbeat clock that speeds up and slows down with breathing drives the ECG, finger pulse and impedance. Each recording is then calculated from these shared signals with its own sensor behaviour: nasal pressure that grows with the square of flow, thermal lag in the thermistor, drift and clipping in the belt, gas carried through the airways for the capnograph, and head movement for MEG and MRI.</p>
 <p><a href="https://neuropsychology.github.io/NeuroKit/">NeuroKit2</a> also simulates breathing, ECG and pulse signals, but generates each one separately from its own waveform model. Here every recording comes from the same simulated person, so you can see how each sensor changes the same breaths.</p>
-<p>Settings are textbook values for resting adults and have not been fitted to any particular person or group. The <a href="https://github.com/shanelindsay/neuroresp/blob/main/docs/simulation.md">neuroresp documentation</a> gives the equations and a comparison with real recordings.</p>
+<p>The Reconstruct view runs the model in reverse. Starting from one or two observed channels (either real paired open-access recordings or a live synthetic participant), it projects the remaining sensors with 90% credible bands, rescues clipped belt peaks when paired with ECG or MRI B0, and lets you switch between blind adult priors and lifespan demographic priors (age, sex, height, and BMI).</p>
+<p>Settings in Live and Snapshot are textbook values for resting adults and have not been fitted to any particular person or group. The <a href="https://github.com/shanelindsay/neuroresp/blob/main/docs/simulation.md">neuroresp documentation</a> gives the equations and a comparison with real recordings.</p>
 </div>
 
-<p class="licence">&copy; 2026 Shane Lindsay. Text and figures licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simulator code from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a> under the MIT licence. 3D anatomical meshes adapted from BodyParts3D (&copy; DBCLS, CC BY 4.0) via <a href="https://github.com/MervinR07/open-anatomy-3d">open-anatomy-3d</a>.</p>
+<p class="licence">&copy; 2026 Shane Lindsay. Text and figures licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simulator code from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a> under the MIT licence. 3D anatomical meshes adapted from BodyParts3D (&copy; DBCLS, CC BY 4.0) via <a href="https://github.com/MervinR07/open-anatomy-3d">open-anatomy-3d</a>. Real sample snippets in Reconstruct come from open-access recordings in PhysioNet CPAP (CC BY 4.0) and Schumann et al. (2025).</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="sim.js?v=202612041118"></script>
 <script src="stream.js?v=202612041118"></script>
 <script src="anatomy.js?v=202612041118"></script>
-<script src="app.js?v=202612041118"></script>
+<script src="reconstruct_data.js?v=202612041600"></script>
+<script src="reconstruct.js?v=202612041600"></script>
+<script src="app.js?v=202612041600"></script>
 </body>
 </html>
 
