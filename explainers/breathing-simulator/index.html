@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How breathing appears in different recordings | Shane Lindsay</title>
-<meta name="description" content="An interactive simulator showing how the same breaths look in airflow, nasal pressure, chest and abdomen bands, a pneumatic belt, ECG, finger pulse and MRI, and how lung mechanics, asthma and recording problems change them.">
+<title>Breathing simulator | Shane Lindsay</title>
+<meta name="description" content="A live breathing simulator: one lung model drives airflow, nasal pressure, thermistor, chest and abdomen bands, a pneumatic belt, capnography, ECG, finger pulse, thoracic impedance, MEG and MRI recordings, with presets for airway narrowing, stiff lungs and common recording problems.">
 <style>
   @font-face { font-family: "Newsreader"; font-weight: 500; font-display: swap; src: url("/fonts/newsreader-500.ttf") format("truetype"); }
   @font-face { font-family: "Newsreader"; font-weight: 600; font-display: swap; src: url("/fonts/newsreader-600.ttf") format("truetype"); }
@@ -74,13 +74,21 @@
   #status { color: var(--accent); min-height: 1.5em; margin: 0 0 2px; font-size: 14px; }
   canvas { display: block; }
   #strips { touch-action: pan-y; }
-  .plothead { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  .plothead { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 6px; }
+  .phl { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  #sideToggle { padding: 2px 9px; white-space: nowrap; }
+  #status { margin: 0; }
+  .tool.collapsed { grid-template-columns: minmax(0, 1fr); }
+  .tool.collapsed aside.controls { display: none; }
   .zoom { font-size: 14px; white-space: nowrap; }
   .zoom .lbl { color: var(--muted); margin-right: 8px; }
   .zoom .box { padding: 0 8px; min-width: 28px; }
   .zoom .box:disabled { color: #b9b7af; border-color: #d3d0c7; cursor: default; }
   #spanLabel { display: inline-block; min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
   #speedBox { margin-left: 18px; }
+  #presets label { margin-right: 22px; white-space: nowrap; }
+  select { font: inherit; font-size: 14.5px; color: var(--ink); background: transparent; border: 1px solid var(--ink); border-radius: 0; padding: 2px 6px; }
+  .allnone { font-family: "IBM Plex Sans", sans-serif; font-weight: 400; font-size: 13.5px; margin-left: 10px; }
   #speedBox .lbl { color: var(--muted); margin-right: 6px; }
   .lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(230px, .95fr); gap: 26px; margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
   .lower h3 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 18px; margin: 0 0 4px; }
@@ -105,25 +113,24 @@
 <body>
 <main>
 <p class="back"><a href="/research/">&larr; Research</a></p>
-<h1>How breathing appears in different recordings</h1>
+<h1>Breathing simulator</h1>
 <div class="prose">
-<p><a href="https://neuropsychology.github.io/NeuroKit/">NeuroKit2</a> can simulate a breathing trace, an ECG and a pulse wave, each generated on its own. This simulator starts one step further back, with a lung. A breathing muscle pulls air through airways that resist flow into lungs that recoil elastically; each breath is shared between the ribcage and the abdomen; and the heartbeat speeds up and slows down with breathing. Every recording is then derived from those same breaths: airflow, nasal pressure and thermistor, chest and abdomen bands, a pneumatic belt, capnography, ECG, finger pulse, thoracic impedance, MEG head coils and MRI. With one ground truth behind all of them, you can see what each sensor keeps, what it distorts and where it fails, for example when the airways narrow or a belt clips during a sigh.</p>
-<p>The page runs a JavaScript port of the simulator in <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a>, an open-source Python toolkit for breathing in physiology and brain imaging. <em>Live</em> runs continuously and applies changes from the next breath; <em>Snapshot</em> is a fixed recording that the Python call below reproduces.</p>
+<p>One simulated person breathing, seen through many kinds of recording at once. <a href="https://neuropsychology.github.io/NeuroKit/">NeuroKit2</a> simulates each signal separately; here a single lung model drives them all, so each recording can be checked against the true breathing. A JavaScript port of the simulator in <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a>.</p>
 </div>
 
 <div class="topbar">
-  <div id="views"><span class="lbl">View:</span><button type="button" class="linkbtn" data-view="live">Live</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-view="snapshot">Snapshot</button> <button type="button" class="box" id="pause">Pause</button><span id="speedBox"><span class="lbl">Speed:</span><button type="button" class="linkbtn" data-speed="0.25">0.25&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="0.5">0.5&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="1">1&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="2">2&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="4">4&times;</button></span></div>
-  <div id="presets"><span class="lbl">Presets:</span><button type="button" class="linkbtn" data-preset="quiet_rest">Lying at rest</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-preset="seated_rest">Sitting at rest</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-preset="mild_bronchoconstriction">Mild airway narrowing</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-preset="moderate_bronchoconstriction">Moderate airway narrowing</button></div>
+  <div id="views"><span class="lbl">View:</span><button type="button" class="linkbtn" data-view="live" title="Runs continuously; changes apply from the next breath.">Live</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-view="snapshot" title="A fixed recording that the Python call reproduces.">Snapshot</button> <button type="button" class="box" id="pause">Pause</button><span id="speedBox"><span class="lbl">Speed:</span><button type="button" class="linkbtn" data-speed="0.25">0.25&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="0.5">0.5&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="1">1&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="2">2&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="4">4&times;</button></span></div>
+  <div id="presets"><label><span class="lbl">Breathing:</span><select id="breathingSel" aria-label="Breathing preset"></select></label><label><span class="lbl">Recording problem:</span><select id="problemSel" aria-label="Recording problem"></select></label></div>
   <div id="events"></div>
 </div>
 
-<div class="tool">
-  <aside class="controls" aria-label="Simulator settings">
-    <section class="group first">
-      <h3>Recordings shown</h3>
+<div class="tool" id="tool">
+  <aside class="controls" id="sidebar" aria-label="Simulator settings">
+    <details class="group first" open>
+      <summary>Recordings shown <span class="allnone"><button type="button" class="linkbtn" id="stripsAll">All</button><span class="sep">&middot;</span><button type="button" class="linkbtn" id="stripsNone">None</button></span></summary>
       <ul class="strips" id="stripList"></ul>
       <label title="Draws the true signal faintly behind each recording: airflow behind nasal pressure and the thermistor, lung volume or band movement behind the rest. Where the two part company, the recording has stopped following the breathing."><input type="checkbox" id="overlay"> Overlay true flow or volume</label>
-    </section>
+    </details>
     <div class="mode">Settings: <button type="button" class="linkbtn" data-mode="simple">Simple</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-mode="advanced">Advanced</button><br>Names: <button type="button" class="linkbtn" data-names="plain">plain</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-names="code">neuroresp</button></div>
     <div id="controlGroups"></div>
     <div class="copy">
@@ -133,7 +140,7 @@
   </aside>
 
   <section class="plots" aria-label="Simulated recordings">
-    <div class="plothead"><p id="status" role="status"></p><div class="zoom"><span class="lbl">Zoom</span><button type="button" class="box" id="zoomOut" title="Show more time (or Ctrl/&#8984; + scroll)" aria-label="Zoom out">&minus;</button><span id="spanLabel">30 s</span><button type="button" class="box" id="zoomIn" title="Show less time (or Ctrl/&#8984; + scroll)" aria-label="Zoom in">+</button></div></div>
+    <div class="plothead"><div class="phl"><button type="button" class="box" id="sideToggle" aria-controls="sidebar" aria-expanded="true">&#9776; Hide settings</button><p id="status" role="status"></p></div><div class="zoom"><span class="lbl">Zoom</span><button type="button" class="box" id="zoomOut" title="Show more time (or Ctrl/&#8984; + scroll)" aria-label="Zoom out">&minus;</button><span id="spanLabel">30 s</span><button type="button" class="box" id="zoomIn" title="Show less time (or Ctrl/&#8984; + scroll)" aria-label="Zoom in">+</button></div></div>
     <canvas id="strips" role="img" aria-label="Simulated recordings stacked on a shared time axis"></canvas>
     <div class="lower">
       <figure><h3>Flow against volume</h3><canvas id="fv" role="img" aria-label="Flow plotted against lung volume for each breath"></canvas></figure>

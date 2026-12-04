@@ -9,19 +9,45 @@
     "volume_resistance_slope", "braking_tau_s", "ventilation_heterogeneity"];
   var PRESET_NARROWING = { quiet_rest: 0, seated_rest: 0, mild_bronchoconstriction: 0.5, moderate_bronchoconstriction: 1 };
 
+  // Breathing presets: a neuroresp lung preset plus page settings. Choosing one resets the
+  // breathing and heart settings first, so presets don't inherit each other's values.
+  var DEFAULT_BREATH = { rate_bpm: 14, vt_l: 0.5, rate_sd_bpm: 1, vt_cv: 0.08, duty_cycle: 0.4, effort_mode: "vt",
+    heart_rate_bpm: 68, rsa_amp_bpm: 6, mayer_amp_bpm: 2.5, qrs_mod_depth: 0.2 };
+  var BREATHING = [
+    ["rest_supine", "Lying at rest", "quiet_rest", {}],
+    ["rest_seated", "Sitting at rest", "seated_rest", {}],
+    ["slow_deep", "Slow deep breathing", "quiet_rest", { rate_bpm: 6, vt_l: 1.0, rsa_amp_bpm: 12 }],
+    ["fast_shallow", "Fast shallow breathing", "quiet_rest", { rate_bpm: 22, vt_l: 0.35, rsa_amp_bpm: 3, heart_rate_bpm: 80 }],
+    ["older", "Older adult, weak heart-rate swing", "quiet_rest", { rsa_amp_bpm: 1, heart_rate_bpm: 64 }],
+    ["mild", "Mild airway narrowing", "mild_bronchoconstriction", {}],
+    ["moderate", "Moderate airway narrowing", "moderate_bronchoconstriction", {}],
+    ["stiff", "Stiff lungs (restrictive)", "quiet_rest", { compliance_l_cmh2o: 0.045, rate_bpm: 22, vt_l: 0.35 }],
+    ["trapping", "Air trapping (floppy lungs, narrow airways)", "quiet_rest",
+      { compliance_l_cmh2o: 0.16, resistance_cmh2o_s_l: 7, exp_resistance_ratio: 1.5, volume_resistance_slope: 1.0 }]
+  ];
+  // Recording problems: settings, the recordings that show the problem, and an event to add.
+  var PROBLEMS = [
+    ["clip", "Belt clipping on a sigh", { belt_clip: 0.97 }, ["flow", "bands", "belt"], "sigh"],
+    ["hold", "Breath hold on every monitor", { hold_phase: "peak", hold_len: 6 }, ["flow", "bands", "belt", "capno", "imped", "ecg"], "hold"],
+    ["loose", "Loose belt strap", {}, ["bands", "belt"], "loose"],
+    ["aliasing", "Slow MRI sampling (TR 2 s, 22 breaths/min)", { rate_bpm: 22, mri_tr_s: 2.0, mri_shots_per_tr: 8 }, ["flow", "mri"], null],
+    ["capdelay", "Capnograph sampling-line delay", { capno_delay_s: 3.0 }, ["flow", "capno"], null]
+  ];
+  function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i]; return null; }
+
   function $(id) { return document.getElementById(id); }
   function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
   function fix(x, d) { return Number(x).toFixed(d); }
 
   var state = Object.assign({
     view: "live", paused: false,
-    mode: "simple", names: "plain", model: "mechanics", preset: "quiet_rest", activePreset: "quiet_rest",
+    mode: "simple", names: "plain", model: "mechanics", preset: "quiet_rest", activePreset: "rest_supine", problem: "",
     asthma: false, narrowing: 0, narrowingPos: 0, effort_mode: "vt", peak_pmus_cmh2o: 6,
     duration_s: 30, fs: 100, seed: 1,
     rate_bpm: 14, rate_sd_bpm: 1, duty_cycle: 0.4, inh_pause_s: 0.15, exp_pause_s: 0.4, vt_l: 0.5, vt_cv: 0.08,
     sighs: [6.6], holds: [], swallows: [], looses: [], tool: "sigh",
     sigh_scale: 2.2, hold_len: 6, hold_phase: "peak",
-    ac_highpass_hz: 0.05, belt_clip: 0.98, noise_level: 0.01,
+    ac_highpass_hz: 0.05, belt_clip: 1, noise_level: 0.01,
     capno_delay_s: 2.0, dead_space_l: 0.15, thermistor_tau_s: 0.70,
     speed: 1, span: 30, viewStart: 0,
     mri_tr_s: 1.5, mri_shots_per_tr: 8, mri_pe_scale_mm_per_l: 1.2, mri_polarity: 1,
@@ -148,17 +174,45 @@
     } else {
       state[c.k] = v;
       if (c.airway) state.narrowing = null;
-      if (S.MECH_KEYS.indexOf(c.k) >= 0) state.activePreset = null;
+      if (S.MECH_KEYS.indexOf(c.k) >= 0 || DEFAULT_BREATH[c.k] !== undefined) state.activePreset = null;
     }
     if (c.k === "effort_mode" && v === "pmus" && lastSim && lastSim.basePmax) state.peak_pmus_cmh2o = +lastSim.basePmax.toFixed(1);
     if (c.k === "model") renderStripList();
   }
 
-  function choosePreset(name) {
-    state.model = "mechanics"; state.preset = name; state.activePreset = name;
-    Object.assign(state, S.PRESETS[name]);
-    state.narrowing = PRESET_NARROWING[name]; state.narrowingPos = state.narrowing;
+  function choosePreset(id) {
+    var b = find(BREATHING, id);
+    state.model = "mechanics"; state.preset = b[2]; state.activePreset = id;
+    Object.assign(state, DEFAULT_BREATH, S.PRESETS[b[2]], b[3]);
+    state.narrowing = PRESET_NARROWING[b[2]]; state.narrowingPos = state.narrowing;
     state.asthma = state.narrowing > 0;
+    renderControls(); renderStripList(); schedule();
+  }
+
+  // Settings the recording problems change, restored before the next problem is applied.
+  var PROBLEM_DEFAULTS = { belt_clip: 1, capno_delay_s: 2.0, mri_tr_s: 1.5, mri_shots_per_tr: 8 };
+  function chooseProblem(id) {
+    var prev = find(PROBLEMS, state.problem), pr = find(PROBLEMS, id);
+    state.problem = id;
+    Object.assign(state, PROBLEM_DEFAULTS);
+    if (prev && prev[2].rate_bpm !== undefined && state.rateBeforeProblem !== undefined) {
+      state.rate_bpm = state.rateBeforeProblem;
+      if (state.presetBeforeProblem) state.activePreset = state.presetBeforeProblem;
+    }
+    if (!pr) { renderControls(); schedule(); return; }
+    if (pr[2].rate_bpm !== undefined) { state.rateBeforeProblem = state.rate_bpm; state.presetBeforeProblem = state.activePreset; state.activePreset = null; }
+    Object.assign(state, pr[2]);
+    state.overlay = true;
+    state.order.forEach(function (k) { state.shown[k] = pr[3].indexOf(k) >= 0; });
+    state.order = pr[3].concat(state.order.filter(function (k) { return pr[3].indexOf(k) < 0; }));
+    var d = state.duration_s;
+    if (pr[4] && live()) { applyLiveSettings(); if (stream) stream.trigger(pr[4]); }
+    else if (pr[4]) {
+      state.sighs = []; state.holds = []; state.swallows = []; state.looses = [];
+      if (pr[4] === "sigh") state.sighs = [r1(0.45 * d)];
+      if (pr[4] === "hold") state.holds = [[r1(0.35 * d), Math.min(state.hold_len, r1(0.4 * d))]];
+      if (pr[4] === "loose") state.looses = [[r1(0.5 * d), 3]];
+    }
     renderControls(); renderStripList(); schedule();
   }
 
@@ -259,7 +313,8 @@
       note.textContent = mech() ? "" : "Needs the lung model (Advanced, Model and length).";
       note.style.display = mech() ? "none" : "";
     }
-    document.querySelectorAll("[data-preset]").forEach(function (b) { b.classList.toggle("active", b.dataset.preset === state.activePreset && mech()); });
+    $("breathingSel").value = state.activePreset && mech() ? state.activePreset : "custom";
+    $("problemSel").value = state.problem;
     syncEvents();
     $("overlay").checked = state.overlay;
   }
@@ -968,7 +1023,22 @@
   // ------------------------------------------------------------------
   // Wiring
   // ------------------------------------------------------------------
-  document.querySelectorAll("[data-preset]").forEach(function (b) { b.addEventListener("click", function () { choosePreset(b.dataset.preset); }); });
+  $("breathingSel").innerHTML = BREATHING.map(function (b) { return '<option value="' + b[0] + '">' + b[1] + '</option>'; }).join("") +
+    '<option value="custom" disabled>Custom settings</option>';
+  $("problemSel").innerHTML = '<option value="">None</option>' +
+    PROBLEMS.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join("");
+  $("breathingSel").addEventListener("change", function (e) { choosePreset(e.target.value); });
+  $("problemSel").addEventListener("change", function (e) { chooseProblem(e.target.value); });
+  $("sideToggle").addEventListener("click", function () {
+    var tool = $("tool"), hide = !tool.classList.contains("collapsed");
+    tool.classList.toggle("collapsed", hide);
+    this.setAttribute("aria-expanded", String(!hide));
+    this.innerHTML = hide ? "☰ Settings" : "☰ Hide settings";
+    liveRanges = {};
+    schedule();
+  });
+  $("stripsAll").addEventListener("click", function (e) { e.preventDefault(); state.order.forEach(function (k) { state.shown[k] = true; }); renderStripList(); schedule(); });
+  $("stripsNone").addEventListener("click", function (e) { e.preventDefault(); state.order.forEach(function (k) { state.shown[k] = false; }); renderStripList(); schedule(); });
   document.querySelectorAll("[data-mode]").forEach(function (b) {
     b.addEventListener("click", function () { state.mode = b.dataset.mode; renderControls(); });
   });
