@@ -15,7 +15,7 @@
 
   var state = Object.assign({
     view: "live", paused: false,
-    mode: "simple", model: "mechanics", preset: "quiet_rest", activePreset: "quiet_rest",
+    mode: "simple", names: "plain", model: "mechanics", preset: "quiet_rest", activePreset: "quiet_rest",
     asthma: false, narrowing: 0, narrowingPos: 0, effort_mode: "vt", peak_pmus_cmh2o: 6,
     duration_s: 30, fs: 100, seed: 1,
     rate_bpm: 14, rate_sd_bpm: 1, duty_cycle: 0.4, inh_pause_s: 0.15, exp_pause_s: 0.4, vt_l: 0.5, vt_cv: 0.08,
@@ -62,9 +62,10 @@
     { k: "resistance_cmh2o_s_l", g: "breathing", simple: true, mechOnly: true, airway: true, label: "Airway resistance", min: 1, max: 20, step: 0.1, fmt: function (v) { return fix(v, 1) + " cmH\u2082O\u00b7s/L"; } },
     { k: "rc_ab_lag_s", g: "breathing", simple: true, label: "Chest\u2013abdomen timing", min: -0.5, max: 0.5, step: 0.01, fmt: lagText },
 
-    { k: "asthma", g: "asthma", simple: true, mechOnly: true, kind: "check", label: "Asthma: narrowed airways", param: "sets the airway settings below" },
+    { k: "asthma", g: "asthma", simple: true, mechOnly: true, kind: "check", label: "Asthma: narrowed airways", plainOnly: true,
+      tip: "Narrowed airways resist flow, most of all when breathing out. Breathing out slows, expiratory flow peaks earlier and air is left in the lungs at the end of each breath." },
     { k: "narrowing", g: "asthma", simple: true, mechOnly: true, kind: "narrowing", label: "How narrow the airways are", min: 0, max: 1, step: 0.01,
-      param: "halfway matches the mild preset, the far end the moderate preset", show: function () { return state.asthma; } },
+      plainOnly: true, tip: "Halfway matches the mild preset; the far end matches the moderate preset.", show: function () { return state.asthma; } },
     { k: "exp_resistance_ratio", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Extra resistance when breathing out", min: 1, max: 2.5, step: 0.05, fmt: ratioText, show: asthmaDetail },
     { k: "volume_resistance_slope", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Narrowing late in breathing out", min: 0, max: 4, step: 0.05, fmt: function (v) { return fix(v, 2); }, show: asthmaDetail },
     { k: "compliance_l_cmh2o", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Lung and chest stretchiness (compliance)", min: 0.03, max: 0.2, step: 0.002, fmt: function (v) { return fix(v, 3) + " L/cmH\u2082O"; }, show: asthmaDetail },
@@ -159,9 +160,12 @@
   function makeControl(c) {
     var div = document.createElement("div");
     div.className = "ctrl";
-    var paramText = c.param || c.k;
+    // One name per control: the plain label or the neuroresp parameter, with the other on hover.
+    var paramText = c.param || c.k, code = state.names === "code" && !c.plainOnly;
+    var name = code ? '<span class="pname">' + paramText + '</span>' : c.label;
+    var tip = ' title="' + (c.tip || (code ? c.label : paramText)) + '"';
     if (c.kind === "check") {
-      div.innerHTML = '<label><input type="checkbox"> ' + c.label + '</label><code>' + paramText + '</code>';
+      div.innerHTML = '<label' + tip + '><input type="checkbox"> ' + name + '</label>';
       var cb = div.querySelector("input");
       cb.addEventListener("change", function () { setValue(c, cb.checked); refresh(); });
       controlEls.push({ c: c, div: div, input: cb });
@@ -169,7 +173,7 @@
       var name = "r_" + c.k, opts = c.options.map(function (o) {
         return '<label><input type="radio" name="' + name + '" value="' + o[0] + '"> ' + o[1] + '</label>';
       }).join("");
-      div.innerHTML = '<div class="row"><span>' + c.label + '</span></div><div class="opts">' + opts + '</div><code>' + paramText + '</code>';
+      div.innerHTML = '<div class="row"><span' + tip + '>' + name + '</span></div><div class="opts">' + opts + '</div>';
       var radios = div.querySelectorAll("input");
       radios.forEach(function (r) {
         r.addEventListener("change", function () {
@@ -179,14 +183,14 @@
       });
       controlEls.push({ c: c, div: div, radios: radios });
     } else if (c.kind === "button") {
-      div.innerHTML = '<button type="button" class="box">' + c.label + '</button> <span class="small"></span><code>' + paramText + '</code>';
+      div.innerHTML = '<button type="button" class="box"' + tip + '>' + c.label + '</button> <span class="small"></span>';
       var btn = div.querySelector("button");
       btn.addEventListener("click", function () { state.seed = state.seed % 9999 + 1; refresh(); });
       controlEls.push({ c: c, div: div, button: btn, span: div.querySelector("span") });
     } else {
       var id = "c_" + c.k;
-      div.innerHTML = '<label class="row" for="' + id + '"><span>' + c.label + '</span><span class="val"></span></label>' +
-        '<input type="range" id="' + id + '" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '"><code>' + paramText + '</code>';
+      div.innerHTML = '<label class="row" for="' + id + '"' + tip + '><span>' + name + '</span><span class="val"></span></label>' +
+        '<input type="range" id="' + id + '" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '">';
       var input = div.querySelector("input");
       input.addEventListener("input", function () { setValue(c, Number(input.value)); refresh(); });
       controlEls.push({ c: c, div: div, input: input, val: div.querySelector(".val") });
@@ -201,16 +205,10 @@
     GROUPS.forEach(function (g) {
       var items = CONTROLS.filter(function (c) { return c.g === g.id && (state.mode === "advanced" || c.simple); });
       if (!items.length) return;
-      var wrap;
-      if (state.mode === "advanced") {
-        wrap = document.createElement("details");
-        wrap.open = openGroups[g.id];
-        wrap.innerHTML = "<summary>" + g.title + "</summary>";
-        wrap.addEventListener("toggle", function () { openGroups[g.id] = wrap.open; });
-      } else {
-        wrap = document.createElement("section");
-        wrap.innerHTML = "<h3>" + g.title + "</h3>";
-      }
+      var wrap = document.createElement("details");
+      wrap.open = openGroups[g.id];
+      wrap.innerHTML = "<summary>" + g.title + "</summary>";
+      wrap.addEventListener("toggle", function () { openGroups[g.id] = wrap.open; });
       wrap.className = "group";
       wrap.dataset.group = g.id;
       if (g.id === "asthma") {
@@ -223,6 +221,7 @@
       box.appendChild(wrap);
     });
     document.querySelectorAll("[data-mode]").forEach(function (b) { b.classList.toggle("active", b.dataset.mode === state.mode); });
+    document.querySelectorAll("[data-names]").forEach(function (b) { b.classList.toggle("active", b.dataset.names === state.names); });
     syncControls();
   }
 
@@ -232,7 +231,7 @@
       e.div.style.display = visible ? "" : "none";
       if (e.input && e.input.type === "checkbox") e.input.checked = !!state[c.k];
       else if (e.radios) e.radios.forEach(function (r) { r.checked = String(state[c.k]) === r.value; });
-      else if (e.button) e.span.textContent = "currently " + state.seed;
+      else if (e.button) e.span.textContent = "";
       else if (c.kind === "narrowing") {
         e.input.value = state.narrowingPos;
         var n = state.narrowing;
@@ -243,11 +242,10 @@
       }
     });
     var note = $("asthmaNote");
-    if (note) note.textContent = !mech()
-      ? "Asthma settings need the lung model. Switch the breathing engine in Advanced."
-      : state.asthma
-        ? "Narrowed airways resist flow, most of all when breathing out. Watch breathing out slow down, the flow\u2013volume loop move right and the numbers below change."
-        : "Tick to narrow the airways, as in asthma, and show the settings that change.";
+    if (note) {
+      note.textContent = mech() ? "" : "Needs the lung model (Advanced, Model and length).";
+      note.style.display = mech() ? "none" : "";
+    }
     document.querySelectorAll("[data-preset]").forEach(function (b) { b.classList.toggle("active", b.dataset.preset === state.activePreset && mech()); });
     syncEvents();
     $("overlay").checked = state.overlay;
@@ -846,6 +844,9 @@
   document.querySelectorAll("[data-preset]").forEach(function (b) { b.addEventListener("click", function () { choosePreset(b.dataset.preset); }); });
   document.querySelectorAll("[data-mode]").forEach(function (b) {
     b.addEventListener("click", function () { state.mode = b.dataset.mode; renderControls(); });
+  });
+  document.querySelectorAll("[data-names]").forEach(function (b) {
+    b.addEventListener("click", function () { state.names = b.dataset.names; renderControls(); });
   });
   document.querySelectorAll("[data-view]").forEach(function (b) { b.addEventListener("click", function () { setView(b.dataset.view); }); });
   $("pause").addEventListener("click", togglePause);
