@@ -94,21 +94,21 @@
       this.renderer = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
       this.renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
       this.renderer.toneMapping = T.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.06;
+      this.renderer.toneMappingExposure = 0.88;
       if (T.sRGBEncoding !== undefined) this.renderer.outputEncoding = T.sRGBEncoding;
 
       this.scene = new T.Scene();
       this.camera = new T.PerspectiveCamera(35, 1, 0.1, 40);
 
       // Warm museum-atlas 3-point studio lighting
-      this.scene.add(new T.HemisphereLight(0xfffaf0, 0xd8cec0, 0.78));
-      var key = new T.DirectionalLight(0xfff7ea, 0.94);
+      this.scene.add(new T.HemisphereLight(0xfff8ec, 0xb8aa96, 0.52));
+      var key = new T.DirectionalLight(0xfff4e2, 0.78);
       key.position.set(4.5, 6.5, 7.5);
       this.scene.add(key);
-      var fill = new T.DirectionalLight(0xd9e8f5, 0.50);
+      var fill = new T.DirectionalLight(0xc8dcef, 0.32);
       fill.position.set(-5.5, 2.5, 4.0);
       this.scene.add(fill);
-      var rim = new T.DirectionalLight(0xfde6d2, 0.45);
+      var rim = new T.DirectionalLight(0xf2d4bc, 0.28);
       rim.position.set(-1.5, -2.5, -6.5);
       this.scene.add(rim);
 
@@ -160,18 +160,18 @@
       mats.bronchi = new T.MeshPhysicalMaterial({
         color: 0xc87d63, roughness: 0.44, clearcoat: 0.15, emissive: 0xb85a30, emissiveIntensity: 0.0
       });
-      mats.trachea = new T.MeshPhysicalMaterial({ color: 0xd6b09c, roughness: 0.48, clearcoat: 0.12 });
-      mats.larynx = new T.MeshPhysicalMaterial({ color: 0xdcc7b2, roughness: 0.44, emissive: 0xa63e2b, emissiveIntensity: 0.0 });
+      mats.trachea = new T.MeshPhysicalMaterial({ color: 0xc4947e, roughness: 0.50, clearcoat: 0.12 });
+      mats.larynx = new T.MeshPhysicalMaterial({ color: 0xcab096, roughness: 0.48, emissive: 0xa63e2b, emissiveIntensity: 0.0 });
       mats.heart = new T.MeshPhysicalMaterial({
         color: HEART_HEX, roughness: 0.24, metalness: 0.02, clearcoat: 0.70, clearcoatRoughness: 0.22,
         emissive: HEART_FLASH, emissiveIntensity: 0.10
       });
       mats.diaphragm = new T.MeshPhysicalMaterial({ color: 0xa64330, roughness: 0.54, clearcoat: 0.10, side: T.DoubleSide });
-      mats.ribs_l = new T.MeshStandardMaterial({ color: 0xd9cfb8, roughness: 0.48, transparent: true, opacity: 0.92 });
-      mats.ribs_r = new T.MeshStandardMaterial({ color: 0xd9cfb8, roughness: 0.50, transparent: true, opacity: 0.26, depthWrite: false });
+      mats.ribs_l = new T.MeshStandardMaterial({ color: 0xc9bc9f, roughness: 0.54, transparent: true, opacity: 0.92 });
+      mats.ribs_r = new T.MeshStandardMaterial({ color: 0xc9bc9f, roughness: 0.54, transparent: true, opacity: 0.24, depthWrite: false });
       mats.costal_l = new T.MeshStandardMaterial({ color: 0xbeb49f, roughness: 0.52, transparent: true, opacity: 0.86 });
       mats.costal_r = new T.MeshStandardMaterial({ color: 0xbeb49f, roughness: 0.52, transparent: true, opacity: 0.22, depthWrite: false });
-      mats.sternum = new T.MeshStandardMaterial({ color: 0xd9cfb8, roughness: 0.48, transparent: true, opacity: 0.90 });
+      mats.sternum = new T.MeshStandardMaterial({ color: 0xc9bc9f, roughness: 0.54, transparent: true, opacity: 0.90 });
       mats.spine_thoracic = new T.MeshStandardMaterial({ color: 0xcfc4ae, roughness: 0.55, transparent: true, opacity: 0.84 });
 
       gltf.scene.traverse(function (obj) {
