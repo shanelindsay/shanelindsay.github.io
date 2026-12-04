@@ -10,6 +10,7 @@ published: true
 
 <p class="nr-actions">
   <a class="nr-btn nr-btn-primary" href="{{ '/explainers/breathing-simulator/' | relative_url }}">Open the interactive simulator &rarr;</a>
+  <a class="nr-btn" href="https://pypi.org/project/neuroresp/">PyPI (v0.1.0)</a>
   <a class="nr-btn" href="https://github.com/shanelindsay/neuroresp">GitHub repository &amp; docs</a>
 </p>
 
@@ -41,10 +42,16 @@ published: true
 Install in Python 3.11 or newer:
 
 ```sh
-python -m pip install "git+https://github.com/shanelindsay/neuroresp.git"
+python -m pip install neuroresp
 ```
+
+Install `python -m pip install "neuroresp[meg]"` for raw MEG and EEG readers.
 
 - [Interactive breathing simulator]({{ '/explainers/breathing-simulator/' | relative_url }}) (browser port of `simulate_respiration` with 13 rest, airway, and sleep presets)
 - [Simulation model and real-data comparison](https://github.com/shanelindsay/neuroresp/blob/main/docs/simulation.md)
 - [Scientific approach and validation limits](https://github.com/shanelindsay/neuroresp/blob/main/docs/approach.md)
 - [CLI usage and Python API](https://github.com/shanelindsay/neuroresp/blob/main/docs/usage.md)
+
+## Citation
+
+Lindsay, S. (2026). *neuroresp: Open-source Python toolkit for measuring and modelling human breathing in neuroimaging and physiology* (Version 0.1.0) [Computer software]. [PyPI](https://pypi.org/project/neuroresp/) · [GitHub](https://github.com/shanelindsay/neuroresp)

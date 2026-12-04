@@ -76,3 +76,7 @@ Terry, J., et al. (Under review). The fault in our STARS: International evidence
 Lindsay, S., & Wibroe, J. (Under review). No evidence that overnight sleep improves associative inference. *Manuscript under review*. [PsyArXiv](https://osf.io/preprints/psyarxiv/836jh_v1/).
 
 Richards, B., Skarratt, P., Holle, H., & Lindsay, S. (Under review). Stage 2 pre-registered report manuscript: The impact of oral and nasal breathing on visual search performance: A pre-registered replication and extension. *Manuscript under review*. [OSF](https://osf.io/awu5q/).
+
+## Software
+
+Lindsay, S. (2026). *neuroresp: Open-source Python toolkit for measuring and modelling human breathing in neuroimaging and physiology* (Version 0.1.0) [Computer software]. [Overview]({{ '/neuroresp/' | relative_url }}) · [Interactive simulator]({{ '/explainers/breathing-simulator/' | relative_url }}) · [PyPI](https://pypi.org/project/neuroresp/) · [GitHub](https://github.com/shanelindsay/neuroresp)
