@@ -1,9 +1,8 @@
 /*
  * Interactive respiratory anatomy views:
- *   - "atlas": real CT-derived BodyParts3D thorax mesh (thorax.glb, CC BY 4.0) with ACESFilmic PBR lighting
- *   - "3d":    procedural half-cutaway 3D lungs, branching bronchial tree, alveolar buds, ribcage, diaphragm & heart
+ *   - "3d":      CT-derived BodyParts3D thorax mesh (assets/thorax.glb, CC BY 4.0) with ACESFilmic PBR lighting
  *   - "diagram": 2D editorial pen-and-wash anatomical cutaway
- *   - "jar":   toy bell-jar & balloon model with live alveolar pressure gauge
+ *   - "jar":     toy bell-jar & balloon model with live alveolar pressure gauge
  *
  * Driven directly by neuroresp's live or snapshot physics frame:
  *   { t, flow, vol, vFast, vSlow, rc, ab, pmus, alv, closed, clipped, co2, beatFlash, hr, het, vMid, vt, rcFrac }
@@ -20,7 +19,7 @@
     this.host = host;
     this.opts = opts || {};
     this.glbUrl = this.opts.glbUrl || "assets/thorax.glb";
-    this.mode = "atlas";     // "jar" | "diagram" | "3d" | "atlas"
+    this.mode = "3d";        // "jar" | "diagram" | "3d"
     this.showHeart = true;
     this.showRibs = true;
     this.showBelt = true;
@@ -36,11 +35,10 @@
     this._initThree();
     if (!this.threeReady) {
       this.mode = "diagram";
-      this._syncModeUI();
     } else {
       this._loadAtlas();
-      this._syncModeUI();
     }
+    this._syncModeUI();
   }
 
   var P = BreathAnatomy.prototype;
@@ -60,10 +58,8 @@
     this.caption = this.host.querySelector(".anat-caption");
   };
 
-  P.is3DMode = function () { return this.mode === "3d" || this.mode === "atlas"; };
-
   P.setMode = function (m) {
-    if ((m === "3d" || m === "atlas") && !this.threeReady) m = "diagram";
+    if (m === "3d" && !this.threeReady) m = "diagram";
     this.mode = m;
     this._syncModeUI();
     this.resize();
@@ -80,94 +76,20 @@
   P.resetCamera = function () {
     this.camTheta = 0.18;
     this.camPhi = 1.48;
-    this.camRadius = this.mode === "atlas" ? 4.95 : 5.15;
-    if (this.lastFrame && this.is3DMode()) this.update(this.lastFrame);
+    this.camRadius = 4.95;
+    if (this.lastFrame && this.mode === "3d") this.update(this.lastFrame);
   };
 
   P._syncModeUI = function () {
-    var is3d = this.is3DMode();
-    this.canvas.style.display = is3d ? "block" : "none";
-    this.svg.style.display = is3d ? "none" : "block";
-    this.hint.style.display = is3d ? "block" : "none";
-    if (this.threeReady && this.schematicGroup) {
-      var showAtlas = this.mode === "atlas" && this.atlasLoaded && this.atlasGroup;
-      this.schematicGroup.visible = !showAtlas;
-      if (this.atlasGroup) this.atlasGroup.visible = !!showAtlas;
-    }
+    var showGl = this.mode === "3d" && this.threeReady && this.atlasLoaded;
+    this.canvas.style.display = showGl ? "block" : "none";
+    this.svg.style.display = showGl ? "none" : "block";
+    this.hint.style.display = showGl ? "block" : "none";
   };
-
-  // ------------------------------------------------------------------
-  // Shared 3D Helpers (Procedural Schematic + Atlas GLB Loader)
-  // ------------------------------------------------------------------
-  function buildLungGeo(T, isLeft, cutawayFront) {
-    var pts = [], steps = 26, i;
-    for (i = 0; i <= steps; i++) {
-      var u = i / steps, y = (u - 0.5) * 2.18;
-      var r = Math.sin(Math.PI * Math.pow(u, 0.70)) * 0.64;
-      if (u < 0.14) r *= 0.86 + 0.14 * (u / 0.14);
-      pts.push(new T.Vector2(Math.max(0.015, r), y));
-    }
-    var geo = cutawayFront
-      ? new T.LatheGeometry(pts, 24, Math.PI * 0.58, Math.PI * 1.08)
-      : new T.LatheGeometry(pts, 28);
-    var pos = geo.attributes.position;
-    for (i = 0; i < pos.count; i++) {
-      var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      var medial = isLeft ? (x < 0) : (x > 0);
-      if (medial) x *= 0.58;
-      if (isLeft && x < 0.08 && y < 0.14 && y > -0.85 && z > -0.22) {
-        x += 0.27 * Math.exp(-Math.pow((y + 0.36) / 0.36, 2));
-      }
-      if (y < -0.86) y += 0.15 * (1 - Math.min(1, (x * x + z * z) / 0.38));
-      pos.setXYZ(i, x, y, z * 0.88);
-    }
-    geo.computeVertexNormals();
-    return geo;
-  }
-
-  function buildBronchialTree(T, branchMat, budMat) {
-    var grp = new T.Group(), buds = [];
-    var trunks = [
-      [[0.12, 0.62, 0.02], [-0.08, 0.72, 0.06], [-0.26, 0.86, 0.08]],
-      [[0.12, 0.62, 0.02], [-0.14, 0.60, 0.12], [-0.36, 0.66, 0.14]],
-      [[0.12, 0.62, 0.02], [-0.08, 0.26, 0.08], [-0.30, 0.20, 0.16]],
-      [[-0.08, 0.26, 0.08], [-0.20, 0.02, 0.18], [-0.38, -0.06, 0.16]],
-      [[0.12, 0.62, 0.02], [-0.06, -0.18, 0.04], [-0.18, -0.58, 0.10]],
-      [[-0.06, -0.18, 0.04], [-0.26, -0.34, 0.12], [-0.42, -0.54, 0.12]],
-      [[-0.18, -0.58, 0.10], [-0.30, -0.78, 0.14]],
-      [[-0.18, -0.58, 0.10], [-0.04, -0.82, 0.14]],
-      [[-0.08, 0.26, 0.08], [-0.02, -0.28, 0.16], [-0.06, -0.62, 0.18]],
-    ];
-    var twigs = [
-      [-0.26, 0.86, 0.08, -0.16, 0.98, 0.08], [-0.26, 0.86, 0.08, -0.38, 0.86, 0.10],
-      [-0.36, 0.66, 0.14, -0.46, 0.74, 0.14], [-0.36, 0.66, 0.14, -0.45, 0.52, 0.16],
-      [-0.30, 0.20, 0.16, -0.42, 0.32, 0.18], [-0.30, 0.20, 0.16, -0.44, 0.10, 0.18],
-      [-0.38, -0.06, 0.16, -0.48, -0.18, 0.16], [-0.38, -0.06, 0.16, -0.34, -0.22, 0.20],
-      [-0.42, -0.54, 0.12, -0.48, -0.68, 0.12], [-0.42, -0.54, 0.12, -0.34, -0.70, 0.16],
-      [-0.30, -0.78, 0.14, -0.38, -0.88, 0.14], [-0.04, -0.82, 0.14, -0.12, -0.90, 0.16],
-      [-0.06, -0.62, 0.18, -0.16, -0.70, 0.20], [-0.06, -0.62, 0.18, 0.04, -0.72, 0.18],
-    ];
-    trunks.forEach(function (arr) {
-      var curve = new T.CatmullRomCurve3(arr.map(function (c) { return new T.Vector3(c[0], c[1], c[2]); }));
-      grp.add(new T.Mesh(new T.TubeGeometry(curve, 12, 0.032, 7, false), branchMat));
-    });
-    var budGeo = new T.SphereGeometry(0.052, 10, 8);
-    twigs.forEach(function (tw) {
-      var a = new T.Vector3(tw[0], tw[1], tw[2]), b = new T.Vector3(tw[3], tw[4], tw[5]);
-      grp.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([a, b]), 6, 0.018, 6, false), branchMat));
-      for (var k = 0; k < 3; k++) {
-        var ang = k * 2.1, bud = new T.Mesh(budGeo, budMat);
-        bud.position.set(b.x + 0.035 * Math.cos(ang), b.y + 0.03 * Math.sin(ang), b.z + 0.025 * Math.sin(ang * 1.7));
-        grp.add(bud); buds.push(bud);
-      }
-    });
-    grp.userData.buds = buds;
-    return grp;
-  }
 
   P._initThree = function () {
     var T = root.THREE;
-    if (!T || !this.canvas) return;
+    if (!T || !T.GLTFLoader || !this.canvas) return;
     try {
       this.renderer = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
       this.renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
@@ -180,7 +102,7 @@
 
       // Warm museum-atlas 3-point studio lighting
       this.scene.add(new T.HemisphereLight(0xfffaf0, 0xd8cec0, 0.78));
-      var key = new T.DirectionalLight(0xfff7ea, 0.92);
+      var key = new T.DirectionalLight(0xfff7ea, 0.94);
       key.position.set(4.5, 6.5, 7.5);
       this.scene.add(key);
       var fill = new T.DirectionalLight(0xd9e8f5, 0.50);
@@ -190,141 +112,6 @@
       rim.position.set(-1.5, -2.5, -6.5);
       this.scene.add(rim);
 
-      this.schematicGroup = new T.Group();
-      this.schematicGroup.position.y = -0.05;
-      this.scene.add(this.schematicGroup);
-
-      // --- Build procedural schematic 3D inside schematicGroup ---
-      var trachMat = new T.MeshPhysicalMaterial({ color: 0xc98c74, roughness: 0.48, clearcoat: 0.15 });
-      var ringMat = new T.MeshStandardMaterial({ color: 0xe3d6c1, roughness: 0.48 });
-      var trachea = new T.Mesh(new T.CylinderGeometry(0.105, 0.118, 1.10, 18), trachMat);
-      trachea.position.set(0, 1.48, -0.04);
-      this.schematicGroup.add(trachea);
-      for (var r = 0; r < 7; r++) {
-        var cRing = new T.Mesh(new T.TorusGeometry(0.114, 0.016, 8, 22), ringMat);
-        cRing.rotation.x = Math.PI / 2; cRing.position.set(0, 1.02 + r * 0.135, -0.04);
-        this.schematicGroup.add(cRing);
-      }
-      var brR = new T.Mesh(new T.CylinderGeometry(0.082, 0.068, 0.62, 14), trachMat);
-      brR.position.set(-0.24, 0.84, -0.02); brR.rotation.z = -0.72;
-      var brL = new T.Mesh(new T.CylinderGeometry(0.080, 0.068, 0.66, 14), trachMat);
-      brL.position.set(0.25, 0.82, -0.02); brL.rotation.z = 0.74;
-      this.schematicGroup.add(brR, brL);
-
-      this.glottisMat = new T.MeshPhysicalMaterial({ color: 0x205b90, roughness: 0.35, clearcoat: 0.25, emissive: 0x000000 });
-      this.glottisMesh = new T.Mesh(new T.TorusGeometry(0.145, 0.044, 12, 24), this.glottisMat);
-      this.glottisMesh.rotation.x = Math.PI / 2; this.glottisMesh.position.set(0, 2.02, -0.04);
-      this.schematicGroup.add(this.glottisMesh);
-
-      this.arrowGroup = new T.Group();
-      this.arrowMat = new T.MeshStandardMaterial({ color: 0x205b90, roughness: 0.4 });
-      var aCone = new T.Mesh(new T.ConeGeometry(0.085, 0.20, 14), this.arrowMat);
-      var aStem = new T.Mesh(new T.CylinderGeometry(0.028, 0.028, 0.22, 10), this.arrowMat);
-      aStem.position.y = -0.17;
-      this.arrowGroup.add(aCone, aStem);
-      this.arrowGroup.position.set(0, 2.38, -0.04);
-      this.schematicGroup.add(this.arrowGroup);
-
-      this.rightGroup = new T.Group();
-      this.rightGroup.position.set(-0.62, 0.08, -0.02);
-      this.rightLungMat = new T.MeshPhysicalMaterial({
-        color: 0x3b7299, roughness: 0.46, clearcoat: 0.18, side: T.DoubleSide, transparent: true, opacity: 0.86
-      });
-      this.branchMat = new T.MeshStandardMaterial({ color: 0xb9725a, roughness: 0.48 });
-      this.budMat = new T.MeshStandardMaterial({ color: 0xd98a6c, roughness: 0.40, emissive: 0x000000 });
-      this.bronchi = buildBronchialTree(T, this.branchMat, this.budMat);
-      this.bronchi.position.set(0.14, 0.02, 0.08);
-      this.rightGroup.add(new T.Mesh(buildLungGeo(T, false, true), this.rightLungMat), this.bronchi);
-      this.schematicGroup.add(this.rightGroup);
-
-      this.leftLungMat = new T.MeshPhysicalMaterial({
-        color: 0x2e668f, roughness: 0.42, clearcoat: 0.22, transparent: true, opacity: 0.84
-      });
-      this.leftLungMesh = new T.Mesh(buildLungGeo(T, true, false), this.leftLungMat);
-      this.leftLungMesh.position.set(0.64, 0.08, -0.02);
-      this.schematicGroup.add(this.leftLungMesh);
-
-      this.heartGroup = new T.Group();
-      this.heartGroup.position.set(0.14, -0.16, 0.24);
-      this.heartMat = new T.MeshPhysicalMaterial({
-        color: HEART_HEX, roughness: 0.26, clearcoat: 0.65, clearcoatRoughness: 0.25,
-        emissive: HEART_FLASH, emissiveIntensity: 0.08
-      });
-      var hGeo = new T.SphereGeometry(0.35, 24, 20), hp = hGeo.attributes.position, i;
-      for (i = 0; i < hp.count; i++) {
-        var hx = hp.getX(i), hy = hp.getY(i), hz = hp.getZ(i);
-        if (hy < 0) { var f = 1 + 0.45 * (hy / 0.35); hx = hx * Math.max(0.34, f) + 0.14 * (-hy / 0.35); hz *= Math.max(0.45, f); }
-        hp.setXYZ(i, hx, hy * 1.24, hz * 0.86);
-      }
-      hGeo.computeVertexNormals();
-      var aortaC = new T.CatmullRomCurve3([
-        new T.Vector3(-0.04, 0.30, -0.02), new T.Vector3(-0.08, 0.54, 0.02),
-        new T.Vector3(0.08, 0.60, -0.08), new T.Vector3(0.14, 0.42, -0.18)
-      ]);
-      var svc = new T.Mesh(new T.CylinderGeometry(0.055, 0.06, 0.32, 10), new T.MeshStandardMaterial({ color: 0x3b5882, roughness: 0.45 }));
-      svc.position.set(-0.15, 0.38, -0.04);
-      this.heartGroup.add(new T.Mesh(hGeo, this.heartMat), new T.Mesh(new T.TubeGeometry(aortaC, 14, 0.066, 10, false), this.heartMat), svc);
-      this.schematicGroup.add(this.heartGroup);
-
-      var diaMat = new T.MeshStandardMaterial({ color: 0xa63e2b, roughness: 0.56, transparent: true, opacity: 0.78, side: T.DoubleSide });
-      var diaGeo = new T.SphereGeometry(1.18, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), dp = diaGeo.attributes.position;
-      for (i = 0; i < dp.count; i++) {
-        var dx = dp.getX(i), dy = dp.getY(i), dz = dp.getZ(i);
-        dp.setXYZ(i, dx, (dy - 0.72) * 0.56 - 0.08 * Math.exp(-Math.pow(dx / 0.34, 2)), dz * 0.68);
-      }
-      diaGeo.computeVertexNormals();
-      this.diaphragmMesh = new T.Mesh(diaGeo, diaMat);
-      this.diaphragmMesh.position.set(0, -0.96, -0.02);
-      this.schematicGroup.add(this.diaphragmMesh);
-
-      this.abdomenMesh = new T.Mesh(
-        new T.CylinderGeometry(1.13, 1.05, 0.84, 28, 1, true),
-        new T.MeshStandardMaterial({ color: 0x8d8272, roughness: 0.72, transparent: true, opacity: 0.16, side: T.DoubleSide, depthWrite: false })
-      );
-      this.abdomenMesh.scale.set(1.0, 1.0, 0.70); this.abdomenMesh.position.set(0, -1.42, 0.02);
-      this.schematicGroup.add(this.abdomenMesh);
-
-      this.beltMat = new T.MeshStandardMaterial({ color: 0x5d605e, roughness: 0.45, transparent: true, opacity: 0.75, emissive: 0x000000 });
-      this.beltMesh = new T.Mesh(new T.TorusGeometry(1.14, 0.055, 10, 42), this.beltMat);
-      this.beltMesh.rotation.x = Math.PI / 2; this.beltMesh.scale.set(1.0, 0.72, 1.0); this.beltMesh.position.set(0, -1.36, 0.02);
-      this.schematicGroup.add(this.beltMesh);
-
-      this.ribGroup = new T.Group();
-      var boneMat = new T.MeshStandardMaterial({ color: 0xded6c3, roughness: 0.52, transparent: true, opacity: 0.86 });
-      var cartMat = new T.MeshStandardMaterial({ color: 0xa99f8d, roughness: 0.54, transparent: true, opacity: 0.82 });
-      var spine = new T.Mesh(new T.CylinderGeometry(0.11, 0.13, 2.55, 12), boneMat);
-      spine.position.set(0, 0.15, -0.78);
-      var sternum = new T.Mesh(new T.BoxGeometry(0.16, 1.32, 0.085), boneMat);
-      sternum.position.set(0.10, 0.30, 0.74);
-      this.ribGroup.add(spine, sternum);
-      for (var k = 0; k < 8; k++) {
-        var u = k / 7, ry = 1.04 - u * 1.84;
-        var rx = 0.88 + 0.46 * Math.sin(Math.PI * (0.22 + 0.72 * u));
-        var rz = 0.58 + 0.26 * Math.sin(Math.PI * (0.25 + 0.70 * u));
-        var boneSpan = k < 6 ? 0.72 : 0.62, bPts = [], j;
-        for (j = 0; j <= 10; j++) {
-          var ang = -Math.PI / 2 + (j / 10) * Math.PI * boneSpan;
-          bPts.push(new T.Vector3(rx * Math.cos(ang), ry - 0.18 * Math.max(0, Math.sin(ang) + 0.3), rz * Math.sin(ang)));
-        }
-        this.ribGroup.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(bPts), 14, 0.042, 8, false), boneMat));
-        if (k < 6) {
-          var cPts = [], lastAng = -Math.PI / 2 + Math.PI * boneSpan;
-          for (j = 0; j <= 6; j++) {
-            var ca = lastAng + (j / 6) * (Math.PI / 2 - lastAng);
-            cPts.push(new T.Vector3(0.10 + (rx - 0.10) * Math.cos(ca), ry - 0.18 * Math.max(0, Math.sin(ca) + 0.3), rz * Math.sin(ca)));
-          }
-          this.ribGroup.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(cPts), 8, 0.038, 8, false), cartMat));
-        }
-        var rPts = [];
-        for (j = 0; j <= 8; j++) {
-          var ra = -Math.PI / 2 + (j / 8) * Math.PI * 0.55;
-          rPts.push(new T.Vector3(-rx * Math.cos(ra), ry - 0.18 * Math.max(0, Math.sin(ra) + 0.3), rz * Math.sin(ra)));
-        }
-        this.ribGroup.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(rPts), 12, 0.042, 8, false), boneMat));
-      }
-      this.schematicGroup.add(this.ribGroup);
-
-      // Pointer orbit & zoom
       var self = this, dragging = false, lx = 0, ly = 0;
       this.canvas.addEventListener("pointerdown", function (e) {
         dragging = true; lx = e.clientX; ly = e.clientY;
@@ -354,41 +141,38 @@
     }
   };
 
-  // ------------------------------------------------------------------
-  // Load Real CT-Derived BodyParts3D Thorax Mesh (assets/thorax.glb)
-  // ------------------------------------------------------------------
   P._loadAtlas = function () {
     var T = root.THREE;
     if (!T || !T.GLTFLoader || !this.threeReady) return;
     var self = this;
     var loader = new T.GLTFLoader();
     loader.load(this.glbUrl, function (gltf) {
-      var group = new T.Group();
-      var parts = {}, mats = {};
+      var group = new T.Group(), parts = {}, mats = {};
 
-      // Curated editorial museum-atlas PBR materials
       mats.lung_r = new T.MeshPhysicalMaterial({
-        color: 0x2a668a, roughness: 0.38, metalness: 0.0, clearcoat: 0.28, clearcoatRoughness: 0.35,
+        color: 0x2a668a, roughness: 0.38, clearcoat: 0.28, clearcoatRoughness: 0.35,
         transparent: true, opacity: 0.56, depthWrite: false, side: T.DoubleSide
       });
       mats.lung_l = new T.MeshPhysicalMaterial({
-        color: 0x1e567a, roughness: 0.40, metalness: 0.0, clearcoat: 0.24, clearcoatRoughness: 0.35,
+        color: 0x1e567a, roughness: 0.40, clearcoat: 0.24, clearcoatRoughness: 0.35,
         transparent: true, opacity: 0.84
       });
       mats.bronchi = new T.MeshPhysicalMaterial({
         color: 0xc87d63, roughness: 0.44, clearcoat: 0.15, emissive: 0xb85a30, emissiveIntensity: 0.0
       });
       mats.trachea = new T.MeshPhysicalMaterial({ color: 0xd6b09c, roughness: 0.48, clearcoat: 0.12 });
-      mats.larynx = new T.MeshPhysicalMaterial({ color: 0xdcc7b2, roughness: 0.46, emissive: 0xa63e2b, emissiveIntensity: 0.0 });
+      mats.larynx = new T.MeshPhysicalMaterial({ color: 0xdcc7b2, roughness: 0.44, emissive: 0xa63e2b, emissiveIntensity: 0.0 });
       mats.heart = new T.MeshPhysicalMaterial({
         color: HEART_HEX, roughness: 0.24, metalness: 0.02, clearcoat: 0.70, clearcoatRoughness: 0.22,
         emissive: HEART_FLASH, emissiveIntensity: 0.10
       });
       mats.diaphragm = new T.MeshPhysicalMaterial({ color: 0xa64330, roughness: 0.54, clearcoat: 0.10, side: T.DoubleSide });
       mats.ribs_l = new T.MeshStandardMaterial({ color: 0xd9cfb8, roughness: 0.48, transparent: true, opacity: 0.92 });
-      mats.ribs_r = new T.MeshStandardMaterial({ color: 0xe6decb, roughness: 0.50, transparent: true, opacity: 0.26, depthWrite: false });
-      mats.sternum = new T.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.48, transparent: true, opacity: 0.88 });
-      mats.spine_thoracic = new T.MeshStandardMaterial({ color: 0xd8cfbc, roughness: 0.55, transparent: true, opacity: 0.82 });
+      mats.ribs_r = new T.MeshStandardMaterial({ color: 0xd9cfb8, roughness: 0.50, transparent: true, opacity: 0.26, depthWrite: false });
+      mats.costal_l = new T.MeshStandardMaterial({ color: 0xbeb49f, roughness: 0.52, transparent: true, opacity: 0.86 });
+      mats.costal_r = new T.MeshStandardMaterial({ color: 0xbeb49f, roughness: 0.52, transparent: true, opacity: 0.22, depthWrite: false });
+      mats.sternum = new T.MeshStandardMaterial({ color: 0xd9cfb8, roughness: 0.48, transparent: true, opacity: 0.90 });
+      mats.spine_thoracic = new T.MeshStandardMaterial({ color: 0xcfc4ae, roughness: 0.55, transparent: true, opacity: 0.84 });
 
       gltf.scene.traverse(function (obj) {
         if (!obj.isMesh) return;
@@ -396,7 +180,7 @@
         var key = obj.name || (obj.parent && obj.parent.name) || "";
         if (mats[key]) {
           obj.material = mats[key];
-          if (key === "lung_r" || key === "ribs_r") obj.renderOrder = 2;
+          if (key === "lung_r" || key === "ribs_r" || key === "costal_r") obj.renderOrder = 2;
           else if (key === "lung_l") obj.renderOrder = 1;
           else obj.renderOrder = 0;
           var targetNode = (obj.parent && obj.parent.name === key) ? obj.parent : obj;
@@ -411,7 +195,7 @@
 
       group.add(gltf.scene);
 
-      // Airflow arrow above trachea + abdominal scanner belt below costal margin
+      // Airflow arrow above larynx + abdominal scanner belt below costal margin
       var aGrp = new T.Group();
       var aMat = new T.MeshStandardMaterial({ color: 0x205b90, roughness: 0.35 });
       var ac = new T.Mesh(new T.ConeGeometry(0.08, 0.19, 14), aMat);
@@ -437,14 +221,13 @@
       self.atlasLoaded = true;
       self.scene.add(group);
       self._syncModeUI();
+      self.resize();
       if (self.lastFrame) self._render3D(self.lastFrame);
     }, undefined, function () {
-      // Fall back quietly to procedural 3D if thorax.glb fails to load
       self.atlasLoaded = false;
-      if (self.mode === "atlas") {
-        self.mode = "3d";
-        self._syncModeUI();
-      }
+      self.mode = "diagram";
+      self._syncModeUI();
+      if (self.lastFrame) self._renderDiagram(self.lastFrame);
     });
   };
 
@@ -457,13 +240,19 @@
     this.camera.updateProjectionMatrix();
   };
 
-  P._renderAtlas = function (f) {
+  P._render3D = function (f) {
+    if (!this.threeReady || !this.atlasLoaded || !this.atlasParts) return;
+    this.camera.position.set(
+      this.camRadius * Math.sin(this.camPhi) * Math.sin(this.camTheta),
+      this.camRadius * Math.cos(this.camPhi) + 0.05,
+      this.camRadius * Math.sin(this.camPhi) * Math.cos(this.camTheta)
+    );
+    this.camera.lookAt(0, -0.04, 0);
+
     var pt = this.atlasParts, ms = this.atlasMats;
-    if (!pt) return;
     var vf = clamp(f.vFast, 0, 1.2), vs = clamp(f.vSlow, 0, 1.2);
     var rc = clamp(f.rc, -0.35, 0.9), ab = clamp(f.ab, -0.25, 0.95);
 
-    // Independent fast (right) and slow (left) lung expansion around each lung's own centre
     if (pt.lung_r) {
       var sF = 1 + 0.34 * vf;
       pt.lung_r.node.scale.set(pt.lung_r.baseScale.x * sF, pt.lung_r.baseScale.y * (0.98 + 0.16 * vf), pt.lung_r.baseScale.z * sF);
@@ -472,22 +261,19 @@
       var sS = 1 + 0.34 * vs;
       pt.lung_l.node.scale.set(pt.lung_l.baseScale.x * sS, pt.lung_l.baseScale.y * (0.98 + 0.16 * vs), pt.lung_l.baseScale.z * sS);
       var trap = f.het > 0.02 ? clamp((vs - vf * 0.6) * 2.2 + f.het * 0.55, 0, 1) : 0;
-      ms.lung_l.color.setRGB(0.17 + 0.62 * trap, 0.39 + 0.11 * trap, 0.53 - 0.34 * trap);
+      ms.lung_l.color.setRGB(0.12 + 0.66 * trap, 0.34 + 0.15 * trap, 0.48 - 0.30 * trap);
     }
     if (pt.bronchi) {
       var sb = 1 + 0.16 * vf;
       pt.bronchi.node.scale.set(pt.bronchi.baseScale.x * sb, pt.bronchi.baseScale.y * sb, pt.bronchi.baseScale.z * sb);
       ms.bronchi.emissiveIntensity = clamp((f.co2 || 0) / 48, 0, 1) * 0.28;
     }
-
-    // Larynx pinches and glows terracotta when glottis closes (holds / swallows / OSA)
     if (pt.larynx) {
-      var gl = f.closed ? 0.84 : 1.0;
+      var gl = f.closed ? 0.78 : 1.0;
       pt.larynx.node.scale.set(pt.larynx.baseScale.x * gl, pt.larynx.baseScale.y, pt.larynx.baseScale.z * gl);
-      ms.larynx.emissiveIntensity = f.closed ? 0.65 : 0.0;
+      ms.larynx.emissiveIntensity = f.closed ? 0.75 : 0.0;
     }
 
-    // Airflow arrow above trachea
     if (Math.abs(f.flow) < 0.03) {
       this.atlasArrow.visible = false;
     } else {
@@ -497,8 +283,8 @@
       this.atlasArrowMat.color.setHex(f.flow > 0 ? 0x205b90 : 0xa63e2b);
     }
 
-    // Ribcage (ribs_l, ribs_r, sternum) expands & lifts with rc, pulls INWARD during OSA paradox!
-    ["ribs_l", "ribs_r", "sternum", "spine_thoracic"].forEach(function (k) {
+    // Ribcage toggle hides ALL bony ribs, costal cartilages, sternum, and thoracic spine cleanly!
+    ["ribs_l", "ribs_r", "costal_l", "costal_r", "sternum", "spine_thoracic"].forEach(function (k) {
       if (!pt[k]) return;
       pt[k].node.visible = this.showRibs;
       if (!this.showRibs || k === "spine_thoracic") return;
@@ -506,11 +292,10 @@
       pt[k].node.scale.set(pt[k].baseScale.x * rx, pt[k].baseScale.y * (1 + 0.05 * rc), pt[k].baseScale.z * rz);
       pt[k].node.position.y = pt[k].basePos.y + 0.014 * rc;
       if (k === "sternum") pt[k].node.position.z = pt[k].basePos.z + 0.020 * rc;
-      if (k === "ribs_l") pt[k].node.position.x = pt[k].basePos.x + 0.012 * rc;
-      if (k === "ribs_r") pt[k].node.position.x = pt[k].basePos.x - 0.012 * rc;
+      if (k === "ribs_l" || k === "costal_l") pt[k].node.position.x = pt[k].basePos.x + 0.012 * rc;
+      if (k === "ribs_r" || k === "costal_r") pt[k].node.position.x = pt[k].basePos.x - 0.012 * rc;
     }, this);
 
-    // Diaphragm drops downward & flattens with ab
     if (pt.diaphragm) {
       pt.diaphragm.node.position.y = pt.diaphragm.basePos.y - 0.048 * ab;
       pt.diaphragm.node.scale.set(
@@ -520,7 +305,6 @@
       );
     }
 
-    // Beating, flashing, volume-tilting Heart (hideable)
     if (pt.heart) {
       pt.heart.node.visible = this.showHeart;
       if (this.showHeart) {
@@ -532,86 +316,12 @@
       }
     }
 
-    // Abdominal belt flashes terracotta-red when clipped
     this.atlasBelt.visible = this.showBelt;
     if (this.showBelt) {
       this.atlasBelt.scale.set(1 + 0.24 * ab, 0.72 * (1 + 0.42 * ab), 1.0);
       this.atlasBeltMat.color.setHex(f.clipped ? 0xc82d20 : 0x5d605e);
       this.atlasBeltMat.emissive.setHex(f.clipped ? 0xc82d20 : 0x000000);
       this.atlasBeltMat.emissiveIntensity = f.clipped ? 0.60 : 0.0;
-    }
-  };
-
-  P._render3D = function (f) {
-    if (!this.threeReady) return;
-    this.camera.position.set(
-      this.camRadius * Math.sin(this.camPhi) * Math.sin(this.camTheta),
-      this.camRadius * Math.cos(this.camPhi) + 0.05,
-      this.camRadius * Math.sin(this.camPhi) * Math.cos(this.camTheta)
-    );
-    this.camera.lookAt(0, -0.04, 0);
-
-    if (this.mode === "atlas" && this.atlasLoaded && this.atlasGroup) {
-      this._renderAtlas(f);
-      this.renderer.render(this.scene, this.camera);
-      return;
-    }
-
-    var vf = clamp(f.vFast, 0, 1.2), vs = clamp(f.vSlow, 0, 1.2);
-    var sFast = 1 + 0.56 * vf, sSlow = 1 + 0.56 * vs;
-    this.rightGroup.scale.set(sFast, 0.96 + 0.22 * vf, sFast);
-    this.leftLungMesh.scale.set(sSlow, 0.96 + 0.22 * vs, sSlow);
-
-    var trap = f.het > 0.02 ? clamp((vs - vf * 0.6) * 2.2 + f.het * 0.55, 0, 1) : 0;
-    this.leftLungMat.color.setRGB(0.18 + 0.60 * trap, 0.40 + 0.12 * trap, 0.56 - 0.36 * trap);
-
-    var buds = this.bronchi.userData.buds, bScale = 0.85 + 0.75 * vf;
-    for (var i = 0; i < buds.length; i++) buds[i].scale.setScalar(bScale);
-    this.budMat.emissive.setHex(0xc46b3b);
-    this.budMat.emissiveIntensity = clamp((f.co2 || 0) / 48, 0, 1) * 0.32;
-
-    var gs = f.closed ? 0.36 : 1.0;
-    this.glottisMesh.scale.set(gs, gs, 1.0);
-    this.glottisMat.color.setHex(f.closed ? 0xa63e2b : 0x205b90);
-    this.glottisMat.emissive.setHex(f.closed ? 0xa63e2b : 0x000000);
-    this.glottisMat.emissiveIntensity = f.closed ? 0.42 : 0.0;
-
-    if (Math.abs(f.flow) < 0.03) {
-      this.arrowGroup.visible = false;
-    } else {
-      this.arrowGroup.visible = true;
-      this.arrowGroup.rotation.z = f.flow > 0 ? Math.PI : 0;
-      this.arrowGroup.scale.set(0.85, clamp(0.55 + Math.abs(f.flow), 0.55, 1.35), 0.85);
-      this.arrowMat.color.setHex(f.flow > 0 ? 0x205b90 : 0xa63e2b);
-    }
-
-    this.ribGroup.visible = this.showRibs;
-    if (this.showRibs) {
-      var rc = clamp(f.rc, -0.35, 0.9);
-      this.ribGroup.scale.set(1 + 0.38 * rc, 1 + 0.08 * rc, 1 + 0.46 * rc);
-      this.ribGroup.position.y = 0.16 * rc;
-    }
-
-    var ab = clamp(f.ab, -0.25, 0.95);
-    this.diaphragmMesh.position.y = -0.96 - 0.56 * ab;
-    this.diaphragmMesh.scale.set(1 + 0.14 * ab, clamp(1.0 - 0.62 * ab, 0.42, 1.25), 1 + 0.14 * ab);
-    this.abdomenMesh.scale.set(1 + 0.25 * ab, 1.0, 0.70 * (1 + 0.44 * ab));
-
-    this.beltMesh.visible = this.showBelt;
-    if (this.showBelt) {
-      this.beltMesh.scale.set(1 + 0.27 * ab, 0.72 * (1 + 0.46 * ab), 1.0);
-      this.beltMat.color.setHex(f.clipped ? 0xc82d20 : 0x5d605e);
-      this.beltMat.emissive.setHex(f.clipped ? 0xc82d20 : 0x000000);
-      this.beltMat.emissiveIntensity = f.clipped ? 0.55 : 0.0;
-    }
-
-    this.heartGroup.visible = this.showHeart;
-    if (this.showHeart) {
-      var fl = f.beatFlash || 0, hs = 1 + 0.17 * fl;
-      this.heartGroup.scale.set(hs, hs, hs);
-      this.heartGroup.rotation.z = clamp((f.vol - f.vMid) * 0.28, -0.35, 0.35);
-      this.heartGroup.position.y = -0.16 - 0.11 * ab;
-      this.heartMat.emissiveIntensity = 0.08 + 0.78 * fl;
     }
 
     this.renderer.render(this.scene, this.camera);
@@ -769,7 +479,7 @@
   P.update = function (f) {
     if (!f) return;
     this.lastFrame = f;
-    if (this.is3DMode() && this.threeReady) this._render3D(f);
+    if (this.mode === "3d" && this.threeReady && this.atlasLoaded) this._render3D(f);
     else if (this.mode === "jar") this._renderJar(f);
     else this._renderDiagram(f);
 
