@@ -18,9 +18,7 @@ redirect_from:
 
 <section class="home-neuroresp" aria-label="Neuroresp software and interactive simulator">
   <a class="home-nr-media" href="{{ '/explainers/breathing-simulator/' | relative_url }}" aria-label="Open the interactive breathing simulator">
-    <video autoplay loop muted playsinline preload="metadata" poster="{{ '/images/neuroresp/preview_home3d.png' | relative_url }}">
-      <source src="{{ '/images/neuroresp/neuroresp-home-3d.mp4' | relative_url }}" type="video/mp4">
-    </video>
+    <img src="{{ '/images/neuroresp/neuroresp-home-3d.webp' | relative_url }}" alt="Animated 3D human lungs, ribcage, diaphragm, and beating heart driven by the Neuroresp breathing simulator." width="360" height="362" />
   </a>
   <div class="home-nr-copy">
     <h2><a href="{{ '/neuroresp/' | relative_url }}">Neuroresp</a></h2>

@@ -283,7 +283,7 @@ h1 { font-size: clamp(42px, 4.2vw, 64px); font-weight: 600; letter-spacing: -.03
   display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px; align-items: center;
 }
 .home-nr-media { display: block; line-height: 0; }
-.home-nr-media video { width: 100%; height: auto; display: block; mix-blend-mode: multiply; }
+.home-nr-media img { width: 100%; height: auto; display: block; }
 .home-nr-copy h2 { font-family: var(--font-display); font-size: clamp(24px, 2.2vw, 30px); font-weight: 600; margin: 0 0 8px; border: 0; padding: 0; }
 .home-nr-copy h2 a { color: var(--ink); text-decoration: none; }
 .home-nr-copy h2 a:hover { color: var(--accent); text-decoration: underline; }
