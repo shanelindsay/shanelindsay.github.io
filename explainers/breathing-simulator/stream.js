@@ -33,7 +33,8 @@
   var L = LiveStream.prototype;
 
   L.reset = function (p) {
-    var fs = p.fs, i, names = ["flow", "vol", "pmus", "rc", "ab", "pres", "beltSrc", "beltRaw", "belt", "ppg", "g"];
+    var fs = p.fs, i, names = ["flow", "vol", "pmus", "rc", "ab", "pres", "beltSrc", "beltRaw", "belt", "ppg", "g",
+      "capMix", "capno", "therm", "imp", "megAp", "megPitch"];
     this.p = p; this.fs = fs; this.seed = p.seed;
     this.cap = Math.ceil(fs * KEEP_S);
     for (i = 0; i < names.length; i++) this[names[i]] = new Ring(this.cap);
@@ -50,7 +51,8 @@
     this.u = 0; this.bx = 0; this.by = 0; this.rail = null; this.railQ = undefined; this.nextRail = 0;
     this.volMid = 0; this.volFloor = 0; this.nextMid = 0; this.uv = null;
     this.nextShotT = 0; this.shotInVol = 0; this.mri = [];
-    this.ecgN = 0; this.cycles = 0; this.prevHr = 0; this.nextHalf = 0.5; this.ecgClear = -1; this.ppgClear = -1;
+    this.ecgN = 0; this.cycles = 0; this.prevHr = 0; this.nextHalf = 0.5; this.ecgClear = -1; this.pulseClear = -1;
+    this.capEng = null; this.capKey = null; this.thermY = 0; this.flowMs = 0.04; this.rcMid = 0; this.pitchY = 0; this.driftAp = 0; this.driftPi = 0;
     this.sighW = []; this.holdW = []; this.swallowW = []; this.looseW = []; this.breaths = [];
     this.n = 0;
   };
@@ -134,11 +136,24 @@
     var eb = I.clip(2 * (vb - this.volMid) / vt, -1.5, 1.5), ef = I.clip(this.interpRing(this.pmus, tb, k) / 7.5, 0, 3);
     var ptt = 0.20 + 0.010 * ef - 0.006 * mz, pa = I.clip(1 - (0.04 * eb + 0.14 * ef), 0.30, 1.45);
     var plo = Math.ceil((tb + 0.02) * fs), phi = Math.ceil((tb + 0.75) * fs);
-    this.clearAhead(this.ppg, "ppgClear", phi - 1);
+    this.clearPulses(phi - 1);
     for (i = plo; i < phi; i++) {
       var tt = i / fs - tb;
       this.ppg.add(i, pa * (I.gauss(tt, ptt, 0.065) + 0.38 * I.gauss(tt, ptt + 0.22, 0.10)));
     }
+    // Cardiogenic dip in thoracic impedance and the small ballistocardiographic head pulse in MEG.
+    for (i = Math.ceil((tb + 0.02) * fs); i < Math.ceil((tb + 0.42) * fs); i++) this.imp.add(i, -0.08 * I.gauss(i / fs - tb, 0.14, 0.06));
+    for (i = Math.ceil((tb + 0.05) * fs); i < Math.ceil((tb + 0.40) * fs); i++) {
+      var gm = I.gauss(i / fs - tb, 0.16, 0.05);
+      this.megAp.add(i, 0.015 * gm); this.megPitch.add(i, 0.010 * gm);
+    }
+  };
+
+  // Sensors that receive heartbeat pulses ahead of the current sample share one clearing pointer.
+  var PULSED = ["ppg", "imp", "megAp", "megPitch"];
+  L.clearPulses = function (j) {
+    for (var i = this.pulseClear + 1; i <= j; i++) for (var r = 0; r < PULSED.length; r++) this[PULSED[r]].set(i, 0);
+    if (j > this.pulseClear) this.pulseClear = j;
   };
 
   // Summarise a finished breath (as _extract_mechanics_truth in neuroresp).
@@ -249,10 +264,42 @@
       var recent = this.vol.slice(k + 1 - c2, k + 1);
       this.volMid = S.median(recent);
       this.volFloor = I.quantile(recent, 0.05);
+      this.rcMid = S.median(this.rc.slice(k + 1 - c2, k + 1));
     }
-    if (this.ppgClear < k) { this.ppg.set(k, 0); this.ppgClear = k; }
+    this.clearPulses(k);
     var mzk = p.mayer_amp_bpm > 0 ? this.mayer(tk) : 0;
     this.ppg.add(k, -0.15 * I.clip(2 * (v - this.volMid) / vt, -1.5, 1.5) - 0.05 * p.mayer_amp_bpm * mzk + noise * rng.normal());
+
+    // Capnography: branched dead-space tree, rebuilt (keeping its gas) if its settings change.
+    var het = p.ventilation_heterogeneity || 0, ck = p.dead_space_l + "|" + het;
+    if (ck !== this.capKey) {
+      var old = this.capEng;
+      this.capEng = new I.Capno(p.dead_space_l, het, fs);
+      if (old) ["trach", "bf", "bs", "y", "cum"].forEach(function (f) { this.capEng[f] = old[f]; }, this);
+      this.capKey = ck;
+    }
+    this.capMix.set(k, this.capEng.step(this.qFast, this.qSlow));
+    var shift = Math.max(0, I.pyRound(p.capno_delay_s * fs));
+    this.capno.set(k, Math.max(0, (k >= shift ? this.capMix.get(k - shift) : 0) + (noise > 0 ? noise * 0.4 * 38 * rng.normal() : 0)));
+    // Thermistor: first-order thermal lag of airflow.
+    var aT = p.thermistor_tau_s > 0 ? Math.exp(-(1 / fs) / p.thermistor_tau_s) : 0;
+    this.thermY = (1 - aT) * q + aT * this.thermY;
+    var bM = Math.exp(-(1 / fs) / 30);
+    this.flowMs = bM * this.flowMs + (1 - bM) * q * q;
+    this.therm.set(k, this.thermY + (noise > 0 ? noise * Math.max(0.2, Math.sqrt(this.flowMs)) * rng.normal() : 0));
+    // Thoracic impedance follows the ribcage band; MEG coils follow lung volume.
+    this.imp.add(k, 1.4 * (rcv - this.rcMid) + (noise > 0 ? noise * 0.5 * rng.normal() : 0));
+    var vr = v - this.volMid, aP = Math.exp(-(1 / fs) / 0.06);
+    this.pitchY = (1 - aP) * vr + aP * this.pitchY;
+    var apv = 0.22 * vr, piv = 0.14 * this.pitchY;
+    if (noise > 0) {
+      var aD = Math.exp(-(1 / fs) / 30), cD = Math.sqrt(1 - aD * aD), ds = Math.min(1, noise / 0.01);
+      this.driftAp = cD * rng.normal() + aD * this.driftAp;
+      this.driftPi = cD * rng.normal() + aD * this.driftPi;
+      apv += 0.025 * ds * this.driftAp + noise * 0.15 * rng.normal();
+      piv += 0.018 * ds * this.driftPi + noise * 0.10 * rng.normal();
+    }
+    this.megAp.add(k, apv); this.megPitch.add(k, piv);
 
     while (this.ecgN / ECG_FS <= tk + 1e-12) {
       var e = this.ecgN, tau = e / ECG_FS, expn = 2 * (this.interpRing(this.vol, tau, k) - this.volFloor) / vt - 1;
@@ -297,6 +344,14 @@
     });
     var volume = sl(this.vol), scale = p.mri_pe_scale_mm_per_l * p.mri_polarity, pe = new Float64Array(n);
     for (i = 0; i < n; i++) pe[i] = volume[i] * scale;
+    // BOLD needs about 40 s of breathing before the window (the response function is 40 s long).
+    var bold = new Float64Array(volT.length);
+    if (volT.length) {
+      var b0 = Math.max(0, iStart - Math.round(40 * fs), iEnd - this.cap + 2), es = b0 / fs, bv = this.vol.slice(b0, iEnd + 1), bt = new Float64Array(bv.length);
+      for (i = 0; i < bt.length; i++) bt[i] = i / fs;
+      var shiftT = ws - es, vt2 = Float64Array.from(volT, function (t) { return t + shiftT; });
+      if (bt.length > 2) bold = I.boldFromVolume(bv, bt, fs, vt2);
+    }
     function inView(list) {
       return list.filter(function (w) { return w[1] > ws && w[0] < tEnd; })
         .map(function (w) { return [Math.max(0, w[0] - ws), Math.min(dur, w[1] - ws)]; });
@@ -305,6 +360,7 @@
       live: true, params: Object.assign({}, p, { duration_s: dur }), labelOffset: ws, fs: fs, n: n, time: time,
       flow: sl(this.flow), volume: volume, pmus: sl(this.pmus), rc: sl(this.rc), ab: sl(this.ab), beltSource: sl(this.beltSrc),
       pressure: sl(this.pres), belt: sl(this.belt), clipped: sl(this.clipped, Uint8Array), rail: this.rail, ppg: sl(this.ppg),
+      capno: sl(this.capno), therm: sl(this.therm), imped: sl(this.imp), megAp: sl(this.megAp), megPitch: sl(this.megPitch), bold: bold,
       ecgTime: ecgTime, ecg: this.ecg.slice(e0, e1 + 1), pe: pe,
       mriSubTime: Float64Array.from(subT), mriSub: Float64Array.from(subV), mriVolTime: Float64Array.from(volT), mriVol: Float64Array.from(volV),
       sighWindows: inView(this.sighW), holdWindows: inView(this.holdW), swallowWindows: inView(this.swallowW), looseWindows: inView(this.looseW),

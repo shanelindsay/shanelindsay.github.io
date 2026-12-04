@@ -19,13 +19,17 @@
     asthma: false, narrowing: 0, narrowingPos: 0, effort_mode: "vt", peak_pmus_cmh2o: 6,
     duration_s: 30, fs: 100, seed: 1,
     rate_bpm: 14, rate_sd_bpm: 1, duty_cycle: 0.4, inh_pause_s: 0.15, exp_pause_s: 0.4, vt_l: 0.5, vt_cv: 0.08,
-    sigh: true, sigh_scale: 2.2, hold: false, hold_len: 6, hold_phase: "peak", swallow: false, loose: false,
-    ac_highpass_hz: 0.05, belt_clip: 0.92, noise_level: 0.01,
+    sighs: [6.6], holds: [], swallows: [], looses: [], tool: "sigh",
+    sigh_scale: 2.2, hold_len: 6, hold_phase: "peak",
+    ac_highpass_hz: 0.05, belt_clip: 0.98, noise_level: 0.01,
+    capno_delay_s: 2.0, dead_space_l: 0.15, thermistor_tau_s: 0.70,
+    speed: 1, span: 30, viewStart: 0,
     mri_tr_s: 1.5, mri_shots_per_tr: 8, mri_pe_scale_mm_per_l: 1.2, mri_polarity: 1,
     heart_rate_bpm: 68, rsa_amp_bpm: 6, mayer_amp_bpm: 2.5, qrs_mod_depth: 0.2,
     overlay: true,
-    order: ["flow", "pressure", "bands", "bandsum", "belt", "ecg", "ppg", "effort", "mri"],
-    shown: { flow: true, pressure: true, bands: true, bandsum: false, belt: true, ecg: true, ppg: true, effort: false, mri: false }
+    order: ["flow", "pressure", "therm", "bands", "bandsum", "belt", "ecg", "ppg", "capno", "imped", "effort", "megAp", "megPitch", "mri", "bold"],
+    shown: { flow: true, pressure: true, therm: false, bands: true, bandsum: false, belt: true, ecg: true, ppg: true, capno: false, imped: false,
+      effort: false, megAp: false, megPitch: false, mri: false, bold: false }
   }, S.PRESETS.quiet_rest);
 
   // The live view always runs the lung model; the simple waveform exists only as a snapshot.
@@ -45,8 +49,9 @@
     { id: "variability", title: "Variation between breaths" },
     { id: "events", title: "Sighs, holds and swallows" },
     { id: "heart", title: "Heart" },
+    { id: "gas", title: "Capnograph and thermistor" },
     { id: "mri", title: "MRI" },
-    { id: "run", title: "Model and length" }
+    { id: "run", title: "Model and snapshot length" }
   ];
 
   function lagText(v) { return fix(v, 2) + " s" + (v < 0 ? ", abdomen first" : v > 0 ? ", chest first" : ""); }
@@ -62,18 +67,19 @@
     { k: "resistance_cmh2o_s_l", g: "breathing", simple: true, mechOnly: true, airway: true, label: "Airway resistance", min: 1, max: 20, step: 0.1, fmt: function (v) { return fix(v, 1) + " cmH\u2082O\u00b7s/L"; } },
     { k: "rc_ab_lag_s", g: "breathing", simple: true, label: "Chest\u2013abdomen timing", min: -0.5, max: 0.5, step: 0.01, fmt: lagText },
 
-    { k: "asthma", g: "asthma", simple: true, mechOnly: true, kind: "check", label: "Asthma: narrowed airways", plainOnly: true,
+    { k: "asthma", g: "asthma", simple: true, mechOnly: true, kind: "check", label: "Narrowed airways, as in asthma", plainOnly: true,
       tip: "Narrowed airways resist flow, most of all when breathing out. Breathing out slows, expiratory flow peaks earlier and air is left in the lungs at the end of each breath." },
     { k: "narrowing", g: "asthma", simple: true, mechOnly: true, kind: "narrowing", label: "How narrow the airways are", min: 0, max: 1, step: 0.01,
       plainOnly: true, tip: "Halfway matches the mild preset; the far end matches the moderate preset.", show: function () { return state.asthma; } },
     { k: "exp_resistance_ratio", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Extra resistance when breathing out", min: 1, max: 2.5, step: 0.05, fmt: ratioText, show: asthmaDetail },
     { k: "volume_resistance_slope", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Narrowing late in breathing out", min: 0, max: 4, step: 0.05, fmt: function (v) { return fix(v, 2); }, show: asthmaDetail },
+    { k: "ventilation_heterogeneity", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Uneven narrowing between lung regions", min: 0, max: 0.9, step: 0.01, fmt: function (v) { return fix(v, 2); },
+      tip: "Two lung regions, one narrowed more than the other. The narrowed region empties last, which tilts the top of each capnogram breath upwards (the shark-fin shape).", show: asthmaDetail },
     { k: "compliance_l_cmh2o", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Lung and chest stretchiness (compliance)", min: 0.03, max: 0.2, step: 0.002, fmt: function (v) { return fix(v, 3) + " L/cmH\u2082O"; }, show: asthmaDetail },
 
     { k: "belt_clip", g: "recording", simple: true, label: "Belt clipping level", min: 0.8, max: 1, step: 0.01, param: "belt_clip_quantile",
       fmt: function (v) { return v >= 0.999 ? "off" : "top " + Math.round((1 - v) * 100) + "% clipped"; } },
     { k: "ac_highpass_hz", g: "recording", simple: true, label: "Belt drift back to baseline", min: 0, max: 0.3, step: 0.005, fmt: function (v) { return v === 0 ? "off" : fix(v, 3) + " Hz"; } },
-    { k: "loose", g: "recording", simple: true, kind: "check", label: "Loose belt strap for a few seconds", param: "loose_intervals_s", show: function () { return !live(); } },
     { k: "noise_level", g: "recording", label: "Sensor noise", min: 0, max: 0.05, step: 0.001, fmt: function (v) { return fix(v, 3); } },
     { k: "fs", g: "recording", label: "Sampling rate", min: 50, max: 200, step: 10, fmt: function (v) { return v + " Hz"; } },
 
@@ -84,6 +90,8 @@
     { k: "inh_pause_s", g: "effort", label: "Pause after breathing in", min: 0, max: 1, step: 0.05, fmt: function (v) { return fix(v, 2) + " s"; }, show: function () { return !mech(); } },
     { k: "exp_pause_s", g: "effort", label: "Pause after breathing out", min: 0, max: 2, step: 0.05, fmt: function (v) { return fix(v, 2) + " s"; }, show: function () { return !mech(); } },
 
+    { k: "ventilation_heterogeneity", g: "lungs", mechOnly: true, airway: true, label: "Uneven narrowing between lung regions", min: 0, max: 0.9, step: 0.01, fmt: function (v) { return fix(v, 2); },
+      tip: "Two lung regions, one narrowed more than the other. The narrowed region empties last, which tilts the top of each capnogram breath upwards (the shark-fin shape)." },
     { k: "rohrer_k2", g: "lungs", mechOnly: true, airway: true, label: "Extra resistance at high flow", min: 0, max: 6, step: 0.1, fmt: function (v) { return fix(v, 1) + " cmH\u2082O\u00b7s\u00b2/L\u00b2"; } },
     { k: "compliance_l_cmh2o", g: "lungs", mechOnly: true, airway: true, label: "Lung and chest stretchiness (compliance)", min: 0.03, max: 0.2, step: 0.002, fmt: function (v) { return fix(v, 3) + " L/cmH\u2082O"; } },
     { k: "exp_resistance_ratio", g: "lungs", mechOnly: true, airway: true, label: "Extra resistance when breathing out", min: 1, max: 2.5, step: 0.05, fmt: function (v) { return "\u00d7" + fix(v, 2); } },
@@ -101,7 +109,7 @@
     { k: "post_sigh_pause_s", g: "events", mechOnly: true, label: "Extra pause after a sigh", min: 0, max: 2, step: 0.05, fmt: function (v) { return fix(v, 2) + " s"; } },
     { k: "post_sigh_scale", g: "events", mechOnly: true, label: "Depth of the breath after a sigh", min: 0.5, max: 1, step: 0.01, fmt: function (v) { return "\u00d7" + fix(v, 2); } },
     { k: "hold_len", g: "events", label: "Breath hold length", min: 2, max: 10, step: 0.5, param: "hold_intervals_s",
-      fmt: function (v) { var used = live() ? v : eventTimes().holdLen; return fix(v, 1) + " s" + (used < v ? " (" + fix(used, 1) + " s fits)" : ""); } },
+      fmt: function (v) { return fix(v, 1) + " s"; } },
     { k: "hold_phase", g: "events", kind: "radio", label: "Hold the breath", options: [["peak", "after breathing in"], ["trough", "after breathing out"]] },
 
     { k: "heart_rate_bpm", g: "heart", label: "Heart rate", min: 45, max: 110, step: 1, fmt: function (v) { return v + " /min"; } },
@@ -109,13 +117,17 @@
     { k: "mayer_amp_bpm", g: "heart", label: "Slow blood pressure waves (about 10 s)", min: 0, max: 6, step: 0.1, fmt: function (v) { return fix(v, 1) + " /min"; } },
     { k: "qrs_mod_depth", g: "heart", label: "Change in ECG beat height with breathing", min: 0, max: 0.5, step: 0.01, fmt: function (v) { return Math.round(v * 100) + "%"; } },
 
+    { k: "capno_delay_s", g: "gas", label: "Capnograph sampling delay", min: 0, max: 5, step: 0.1, fmt: function (v) { return fix(v, 1) + " s"; },
+      tip: "Time for gas to travel down a sidestream sampling line; 0 for a mainstream sensor at the mouth." },
+    { k: "dead_space_l", g: "gas", label: "Airway dead space", min: 0.05, max: 0.3, step: 0.005, fmt: function (v) { return fix(v, 3) + " L"; } },
+    { k: "thermistor_tau_s", g: "gas", label: "Thermistor response time", min: 0, max: 2, step: 0.05, fmt: function (v) { return fix(v, 2) + " s"; } },
     { k: "mri_tr_s", g: "mri", label: "Time per brain volume (TR)", min: 0.5, max: 3, step: 0.05, fmt: function (v) { return fix(v, 2) + " s"; } },
     { k: "mri_shots_per_tr", g: "mri", label: "Samples within each volume", min: 1, max: 16, step: 1, fmt: function (v) { return String(v); } },
     { k: "mri_pe_scale_mm_per_l", g: "mri", label: "Head shift per litre of air", min: 0.2, max: 3, step: 0.05, fmt: function (v) { return fix(v, 2) + " mm/L"; } },
     { k: "mri_polarity", g: "mri", kind: "radio", label: "Sign of the shift", options: [[1, "positive"], [-1, "negative"]] },
 
     { k: "model", g: "run", kind: "radio", label: "Breathing engine", options: [["mechanics", "lung model"], ["analytic", "simple waveform"]], show: function () { return !live(); } },
-    { k: "duration_s", g: "run", label: "Length shown", min: 15, max: 90, step: 5, fmt: function (v) { return v + " s"; } }
+    { k: "duration_s", g: "run", label: "Snapshot length", min: 15, max: 90, step: 5, fmt: function (v) { return v + " s"; }, show: function () { return !live(); } }
   ];
 
   // ------------------------------------------------------------------
@@ -163,7 +175,8 @@
     // One name per control: the plain label or the neuroresp parameter, with the other on hover.
     var paramText = c.param || c.k, code = state.names === "code" && !c.plainOnly;
     var name = code ? '<span class="pname">' + paramText + '</span>' : c.label;
-    var tip = ' title="' + (c.tip || (code ? c.label : paramText)) + '"';
+    var tipText = c.plainOnly ? c.tip : (code ? c.label : paramText) + (c.tip ? ". " + c.tip : "");
+    var tip = ' title="' + tipText + '"';
     if (c.kind === "check") {
       div.innerHTML = '<label' + tip + '><input type="checkbox"> ' + name + '</label>';
       var cb = div.querySelector("input");
@@ -257,10 +270,9 @@
   // View switch and event controls. In the snapshot each event sits at a fixed time;
   // in the live view the buttons add the event to the next breath.
   // ------------------------------------------------------------------
-  function holdText() {
-    var h = live() ? state.hold_len : eventTimes().holdLen;
-    return fix(h, h % 1 ? 1 : 0) + " s breath hold";
-  }
+  function holdText() { return fix(state.hold_len, state.hold_len % 1 ? 1 : 0) + " s breath hold"; }
+
+  var TOOLS = [["sigh", "Sigh"], ["hold", "Breath hold"], ["swallow", "Swallow"], ["loose", "Loose strap"]];
 
   function renderEvents() {
     var box = $("events");
@@ -274,15 +286,18 @@
         b.addEventListener("click", function () { if (stream) { stream.trigger(b.dataset.ev); if (state.paused) togglePause(); } });
       });
     } else {
-      box.innerHTML = '<span class="lbl">Add:</span><label><input type="checkbox" id="evSigh"> Sigh</label>' +
-        '<label><input type="checkbox" id="evHold"> <span id="evHoldLabel"></span></label>' +
-        '<label><input type="checkbox" id="evSwallow"> Swallow</label>';
-      $("evSigh").addEventListener("change", function (e) { state.sigh = e.target.checked; schedule(); });
-      $("evHold").addEventListener("change", function (e) { state.hold = e.target.checked; schedule(); });
-      $("evSwallow").addEventListener("change", function (e) { state.swallow = e.target.checked; schedule(); });
+      box.innerHTML = '<span class="lbl" title="Click the recordings to place this event at that time. Click an event to remove it.">Click to add:</span>' +
+        TOOLS.map(function (t) { return '<button type="button" class="linkbtn" data-tool="' + t[0] + '">' + t[1] + '</button>'; }).join('<span class="sep">&middot;</span>') +
+        '<button type="button" class="linkbtn" id="evClear" style="margin-left:18px">Clear all</button>';
+      box.querySelectorAll("[data-tool]").forEach(function (b) {
+        b.addEventListener("click", function () { state.tool = b.dataset.tool; syncEvents(); });
+      });
+      $("evClear").addEventListener("click", function () { state.sighs = []; state.holds = []; state.swallows = []; state.looses = []; schedule(); });
     }
     document.querySelectorAll("[data-view]").forEach(function (b) { b.classList.toggle("active", b.dataset.view === state.view); });
     $("pause").style.display = live() ? "" : "none";
+    $("speedBox").style.display = live() ? "" : "none";
+    $("strips").style.cursor = live() ? "default" : "crosshair";
     syncEvents();
   }
 
@@ -291,14 +306,40 @@
       var hb = $("evHoldBtn");
       if (hb) hb.textContent = holdText();
       $("pause").textContent = state.paused ? "Resume" : "Pause";
+      document.querySelectorAll("[data-speed]").forEach(function (b) { b.classList.toggle("active", Number(b.dataset.speed) === state.speed); });
       return;
     }
-    if (!$("evSigh")) return;
-    $("evSigh").checked = state.sigh;
-    $("evHold").checked = state.hold;
-    $("evHoldLabel").textContent = holdText();
-    $("evSwallow").checked = state.swallow && mech();
-    $("evSwallow").disabled = !mech();
+    if (!mech() && state.tool === "swallow") state.tool = "sigh";
+    document.querySelectorAll("[data-tool]").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.tool === state.tool);
+      b.disabled = b.dataset.tool === "swallow" && !mech();
+      if (b.dataset.tool === "hold") b.textContent = holdText();
+    });
+  }
+
+  // Snapshot: place the chosen event at time t, or remove an event already there.
+  function placeEvent(t) {
+    t = Math.round(t * 10) / 10;
+    var saved = JSON.stringify([state.sighs, state.holds, state.swallows, state.looses]), d = state.duration_s, removed = false;
+    function drop(list, hit) { for (var i = 0; i < list.length; i++) if (hit(list[i])) { list.splice(i, 1); removed = true; return; } }
+    drop(state.holds, function (h) { return t >= h[0] - 0.3 && t <= h[0] + h[1] + 0.3; });
+    if (!removed) drop(state.looses, function (h) { return t >= h[0] - 0.3 && t <= h[0] + h[1] + 0.3; });
+    if (!removed) drop(state.sighs, function (x) { return t >= x - 1 && t <= x + 4; });
+    if (!removed) drop(state.swallows, function (x) { return Math.abs(t - x) <= 0.8; });
+    if (!removed) {
+      if (state.tool === "sigh") state.sighs.push(t);
+      else if (state.tool === "swallow") state.swallows.push(t);
+      else if (state.tool === "hold") state.holds.push([t, Math.min(state.hold_len, r1(d - t - 0.5))]);
+      else state.looses.push([t, Math.min(3, r1(d - t))]);
+    }
+    try { S.simulate(simParams()); }
+    catch (err) {
+      var back = JSON.parse(saved);
+      state.sighs = back[0]; state.holds = back[1]; state.swallows = back[2]; state.looses = back[3];
+      $("status").textContent = "That event doesn\u2019t fit there: " + err.message + ".";
+      return;
+    }
+    render();
   }
 
   function setView(v) {
@@ -306,7 +347,7 @@
     state.view = v;
     liveRanges = {};
     if (live()) startLive(); else stopLive();
-    renderEvents(); renderControls(); renderStripList(); schedule();
+    renderEvents(); renderControls(); renderStripList(); syncZoom(); schedule();
   }
 
   function togglePause() {
@@ -319,15 +360,21 @@
   // Recordings list
   // ------------------------------------------------------------------
   var STRIPS = {
-    flow: { name: "Airflow", unit: "mouth, L/s" },
-    pressure: { name: "Nasal pressure", unit: "cannula, a.u." },
-    bands: { name: "Chest and abdomen bands", unit: "chest dark, abdomen blue, L" },
+    flow: { name: "Airflow", unit: "L/s" },
+    pressure: { name: "Nasal pressure", unit: "a.u." },
+    therm: { name: "Nasal thermistor", unit: "a.u." },
+    bands: { name: "Chest and abdomen bands", unit: "L; chest dark, abdomen blue" },
     bandsum: { name: "Sum of both bands", unit: "L" },
     belt: { name: "Pneumatic belt", unit: "a.u." },
-    ecg: { name: "ECG", unit: "a.u." },
+    ecg: { name: "ECG", unit: "mV" },
     ppg: { name: "Finger pulse (PPG)", unit: "a.u." },
+    capno: { name: "Capnograph", unit: "CO\u2082, mmHg" },
+    imped: { name: "Thoracic impedance", unit: "\u03a9" },
     effort: { name: "Breathing muscle effort", unit: "cmH\u2082O" },
-    mri: { name: "MRI head shift", unit: "mm, line within volumes, dots once per volume" }
+    megAp: { name: "MEG head position", unit: "front\u2013back, mm" },
+    megPitch: { name: "MEG head pitch", unit: "degrees" },
+    mri: { name: "MRI head shift", unit: "mm; line within volumes, dots per volume" },
+    bold: { name: "BOLD CO\u2082 wave", unit: "%, once per volume" }
   };
   function available(k) { return k !== "effort" || mech(); }
 
@@ -365,11 +412,16 @@
   // Simulation parameters, event placement and the Python call
   // ------------------------------------------------------------------
   function r1(x) { return Math.round(x * 10) / 10; }
-  function eventTimes() {
+
+  // Snapshot events that fit inside the current run length.
+  function fittedEvents() {
     var d = state.duration_s;
+    function byTime(a, b) { return (a[0] === undefined ? a : a[0]) - (b[0] === undefined ? b : b[0]); }
     return {
-      sigh: r1(0.22 * d), holdStart: r1(0.45 * d), holdLen: Math.min(state.hold_len, r1(0.3 * d)),
-      swallow: r1(0.86 * d), looseStart: r1(0.66 * d), looseLen: Math.min(3, r1(0.1 * d))
+      sighs: state.sighs.filter(function (t) { return t < d; }).sort(byTime),
+      swallows: state.swallows.filter(function (t) { return t < d; }).sort(byTime),
+      holds: state.holds.filter(function (h) { return h[0] < d - 1; }).map(function (h) { return [h[0], Math.min(h[1], r1(d - h[0] - 0.5))]; }).sort(byTime),
+      looses: state.looses.filter(function (h) { return h[0] < d - 0.2; }).map(function (h) { return [h[0], Math.min(h[1], r1(d - h[0]))]; }).sort(byTime)
     };
   }
 
@@ -384,6 +436,7 @@
       mri_tr_s: s.mri_tr_s, mri_shots_per_tr: s.mri_shots_per_tr, mri_pe_scale_mm_per_l: s.mri_pe_scale_mm_per_l,
       mri_polarity: s.mri_polarity, heart_rate_bpm: s.heart_rate_bpm, rsa_amp_bpm: s.rsa_amp_bpm,
       mayer_amp_bpm: s.mayer_amp_bpm, qrs_mod_depth: s.qrs_mod_depth, noise_level: s.noise_level,
+      capno_delay_s: s.capno_delay_s, dead_space_l: s.dead_space_l, thermistor_tau_s: s.thermistor_tau_s,
       peak_pmus_cmh2o: s.effort_mode === "pmus" ? s.peak_pmus_cmh2o : null
     };
     S.MECH_KEYS.forEach(function (k) { p[k] = s[k]; });
@@ -391,23 +444,24 @@
   }
 
   function simParams() {
-    var s = state, ev = eventTimes(), p = {
+    var s = state, ev = fittedEvents(), p = {
       model: s.model, duration_s: s.duration_s, fs: s.fs, seed: s.seed,
       rate_bpm: s.rate_bpm, rate_sd_bpm: s.rate_sd_bpm, duty_cycle: s.duty_cycle, vt_l: s.vt_l, vt_cv: s.vt_cv,
-      sigh_times_s: s.sigh ? [ev.sigh] : [], sigh_scale: s.sigh_scale,
-      hold_intervals_s: s.hold ? [[ev.holdStart, ev.holdLen]] : [], hold_phase: s.hold_phase,
+      sigh_times_s: ev.sighs, sigh_scale: s.sigh_scale,
+      hold_intervals_s: ev.holds, hold_phase: s.hold_phase,
       ac_highpass_hz: s.ac_highpass_hz, belt_clip_quantile: s.belt_clip >= 0.999 ? null : s.belt_clip,
-      loose_intervals_s: s.loose ? [[ev.looseStart, ev.looseLen]] : [],
+      loose_intervals_s: ev.looses,
       mri_tr_s: s.mri_tr_s, mri_shots_per_tr: s.mri_shots_per_tr, mri_pe_scale_mm_per_l: s.mri_pe_scale_mm_per_l,
       mri_polarity: s.mri_polarity, ecg_fs: 500, heart_rate_bpm: s.heart_rate_bpm, rsa_amp_bpm: s.rsa_amp_bpm,
       mayer_amp_bpm: s.mayer_amp_bpm, qrs_mod_depth: s.qrs_mod_depth, noise_level: s.noise_level,
-      rc_fraction: s.rc_fraction, rc_ab_lag_s: s.rc_ab_lag_s
+      rc_fraction: s.rc_fraction, rc_ab_lag_s: s.rc_ab_lag_s,
+      capno_delay_s: s.capno_delay_s, dead_space_l: s.dead_space_l, thermistor_tau_s: s.thermistor_tau_s
     };
     if (mech()) {
       p.preset = s.preset;
       S.MECH_KEYS.forEach(function (k) { p[k] = s[k]; });
       p.peak_pmus_cmh2o = s.effort_mode === "pmus" ? s.peak_pmus_cmh2o : null;
-      p.swallow_times_s = s.swallow ? [ev.swallow] : [];
+      p.swallow_times_s = ev.swallows;
     } else {
       p.inh_pause_s = s.inh_pause_s; p.exp_pause_s = s.exp_pause_s; p.swallow_times_s = [];
     }
@@ -437,7 +491,8 @@
     if (mech()) keys.push("swallow_times_s");
     keys = keys.concat(["belt_clip_quantile", "ac_highpass_hz", "loose_intervals_s", "noise_level",
       "heart_rate_bpm", "rsa_amp_bpm", "mayer_amp_bpm", "qrs_mod_depth",
-      "mri_tr_s", "mri_shots_per_tr", "mri_pe_scale_mm_per_l", "mri_polarity"]);
+      "mri_tr_s", "mri_shots_per_tr", "mri_pe_scale_mm_per_l", "mri_polarity",
+      "capno_delay_s", "dead_space_l", "thermistor_tau_s"]);
     if (!mech()) keys = keys.filter(function (k) { return S.MECH_KEYS.indexOf(k) < 0; });
     var lines = keys.map(function (k) { return "    " + k + "=" + pyVal(p[k]) + ","; });
     return "from neuroresp import simulate_respiration\n\nsim = simulate_respiration(\n" + lines.join("\n") + "\n)\n";
@@ -541,6 +596,17 @@
       var pr = range([sim.ppg]);
       out.main.push({ t: T, y: sim.ppg, color: INK });
       out.overlay.push(Object.assign(o(T, rescale(V, pr[0] + 0.15 * (pr[1] - pr[0]), pr[1] - 0.15 * (pr[1] - pr[0]))), { alpha: 0.45 }));
+    } else if (k === "capno" || k === "imped" || k === "megAp" || k === "megPitch") {
+      var y = sim[k], yr = range([y]), ref = k === "imped" ? sim.rc : V;
+      out.main.push({ t: T, y: y, color: INK });
+      out.overlay.push(Object.assign(o(T, rescale(ref, yr[0] + 0.1 * (yr[1] - yr[0]), yr[1] - 0.1 * (yr[1] - yr[0]))), { alpha: 0.45 }));
+    } else if (k === "therm") {
+      out.main.push({ t: T, y: sim.therm, color: INK });
+      out.overlay.push(o(T, sim.flow));
+      out.rangeWithOverlay = true;
+    } else if (k === "bold") {
+      out.main.push({ t: sim.mriVolTime, y: sim.bold, color: INK });
+      out.main.push({ t: sim.mriVolTime, y: sim.bold, color: INK, dots: true });
     } else if (k === "effort") out.main.push({ t: T, y: sim.pmus, color: INK });
     else if (k === "mri") {
       out.main.push({ t: sim.mriSubTime, y: sim.mriSub, color: INK });
@@ -592,58 +658,92 @@
     return lines + (line ? 1 : 0);
   }
 
-  function drawStrips(sim) {
+  // Index of the first sample at or after time v.
+  function firstAt(t, v) { var lo = 0, hi = t.length; while (lo < hi) { var m = (lo + hi) >> 1; if (t[m] < v) lo = m + 1; else hi = m; } return lo; }
+  // Value range of the series within the visible time window.
+  function rangeVis(list, a, b) {
+    var lo = Infinity, hi = -Infinity;
+    list.forEach(function (sr) {
+      var i0 = Math.max(0, firstAt(sr.t, a) - 1), i1 = Math.min(sr.y.length, firstAt(sr.t, b) + 1);
+      for (var i = i0; i < i1; i++) { var v = sr.y[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    });
+    if (!isFinite(lo)) { lo = -1; hi = 1; }
+    if (hi - lo < 1e-9) { lo -= 0.5; hi += 0.5; }
+    return [lo, hi];
+  }
+  function timeStep(span) { return span <= 6 ? 1 : span <= 12 ? 2 : span <= 40 ? 5 : 10; }
+  function tickText(v, step) { var d = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3; return fix(v, d).replace("-", "\u2212"); }
+
+  var geom = null;
+  function drawStrips(sim, t0, span) {
     var cv = $("strips"), W = cv.parentElement.clientWidth, narrow = W < 700;
     var keys = state.order.filter(function (k) { return state.shown[k] && available(k); });
-    var total = narrow ? 460 : 620, h = keys.length ? clamp(total / keys.length, 70, 250) : 0;
+    var total = narrow ? 460 : 620, h = keys.length ? clamp(total / keys.length, 64, 250) : 0;
     var top = 22, axisH = 30, H = keys.length ? top + h * keys.length + axisH : 60;
     var ctx = setupCanvas(cv, W, H);
+    geom = null;
     if (!keys.length) {
-      ctx.fillStyle = MUTED; ctx.font = "14px " + SANS; ctx.fillText("Tick a recording in the list to show it.", 0, 30);
+      ctx.fillStyle = MUTED; ctx.font = "14px " + SANS; ctx.fillText("No recordings selected.", 0, 30);
       return;
     }
-    var L = narrow ? 98 : 150, x0 = L, x1 = W - 6, dur = sim.params.duration_s, plotH = h * keys.length, off = sim.labelOffset || 0;
-    function X(t) { return x0 + t / dur * (x1 - x0); }
+    var nameW = narrow ? 80 : 128, x0 = nameW + 42, x1 = W - 6, plotH = h * keys.length, off = sim.labelOffset || 0;
+    function X(t) { return x0 + (t - t0) / span * (x1 - x0); }
+    geom = { x0: x0, x1: x1, t0: t0, span: span, top: top, bottom: top + plotH };
 
     var spans = eventSpans(sim, keys.indexOf("belt") >= 0), lastRight = -Infinity;
-    ctx.font = "12px " + SANS;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, H); ctx.clip();
     spans.forEach(function (sp) {
       ctx.fillStyle = sp.fill;
       ctx.fillRect(X(sp.a), top, Math.max(1.5, X(sp.b) - X(sp.a)), plotH);
     });
+    ctx.font = "12px " + SANS;
     spans.slice().sort(function (p, q) { return p.a - q.a; }).forEach(function (sp) {
-      if (!sp.label) return;
-      var cx = X((sp.a + sp.b) / 2), w = ctx.measureText(sp.label).width, left = clamp(cx - w / 2, x0, x1 - w);
+      if (!sp.label || X(sp.b) < x0 || X(sp.a) > x1) return;
+      var cx = X((Math.max(sp.a, t0) + Math.min(sp.b, t0 + span)) / 2), w = ctx.measureText(sp.label).width, left = clamp(cx - w / 2, x0, x1 - w);
       if (left < lastRight + 8) return;
       ctx.fillStyle = sp.color; ctx.fillText(sp.label, left, 14);
       lastRight = left + w;
     });
+    ctx.restore();
 
-    var step = dur > 60 ? 10 : 5;
-    for (var s = Math.ceil(off - 1e-9); s <= off + dur + 1e-9; s += 1) {
-      ctx.strokeStyle = s % step === 0 ? LINE : GRID;
-      ctx.lineWidth = 1;
-      var gx = Math.round(X(s - off)) + 0.5;
+    // Time grid on absolute seconds.
+    var step = timeStep(span), minor = step >= 5 ? 1 : step / 2, a0 = off + t0, s;
+    for (s = Math.ceil(a0 / minor - 1e-9) * minor; s <= a0 + span + 1e-9; s += minor) {
+      var major = Math.abs(s / step - Math.round(s / step)) < 1e-6, gx = Math.round(X(s - off)) + 0.5;
+      ctx.strokeStyle = major ? LINE : GRID; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(gx, top); ctx.lineTo(gx, top + plotH); ctx.stroke();
     }
     ctx.fillStyle = MUTED; ctx.font = "12px " + SANS; ctx.textAlign = "center";
-    for (s = Math.ceil(off / step - 1e-9) * step; s <= off + dur + 1e-9; s += step) {
+    for (s = Math.ceil(a0 / step - 1e-9) * step; s <= a0 + span + 1e-9; s += step) {
       var lx = X(s - off);
-      if (lx > x0 + 8 || !off) ctx.fillText(String(s), lx, top + plotH + 16);
+      if (lx > x0 + 6 && lx < x1 - 6) ctx.fillText(String(+s.toFixed(3)), lx, top + plotH + 16);
     }
-    ctx.fillText("Time (s)", (x0 + x1) / 2, top + plotH + 29 > H ? H - 2 : top + plotH + 29);
+    ctx.fillText("Time (s)", (x0 + x1) / 2, Math.min(H - 2, top + plotH + 29));
     ctx.textAlign = "left";
 
     keys.forEach(function (k, idx) {
       var yTop = top + idx * h, yBot = yTop + h, ser = stripSeries(k, sim);
       ctx.strokeStyle = LINE; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, Math.round(yBot) + 0.5); ctx.lineTo(x1, Math.round(yBot) + 0.5); ctx.stroke();
-      var arrs = ser.main.map(function (m) { return m.y; });
-      if (ser.rangeWithOverlay && state.overlay) arrs = arrs.concat(ser.overlay.map(function (m) { return m.y; }));
-      var r = range(arrs);
+      var list = ser.main.slice();
+      if (ser.rangeWithOverlay && state.overlay) list = list.concat(ser.overlay);
+      var r = rangeVis(list, t0, t0 + span);
       if (sim.live) r = steadyRange(k, r);
       var pad = (r[1] - r[0]) * 0.08, lo = r[0] - pad, hi = r[1] + pad;
       function Y(v) { return yBot - 6 - (v - lo) / (hi - lo) * (h - 12); }
+      // y axis: a few round values, labelled just left of the plot.
+      var ticks = niceTicks(r[0], r[1], clamp(Math.floor(h / 28), 2, 5)), tstep = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
+      ctx.font = "11px " + SANS; ctx.textAlign = "right";
+      ticks.forEach(function (v) {
+        var ty = Math.round(Y(v)) + 0.5;
+        if (ty < yTop + 6 || ty > yBot - 3) return;
+        ctx.strokeStyle = GRID; ctx.beginPath(); ctx.moveTo(x0, ty); ctx.lineTo(x1, ty); ctx.stroke();
+        ctx.strokeStyle = MUTED; ctx.beginPath(); ctx.moveTo(x0 - 4, ty); ctx.lineTo(x0, ty); ctx.stroke();
+        ctx.fillStyle = MUTED; ctx.fillText(tickText(v, tstep), x0 - 6, ty + 4);
+      });
+      ctx.textAlign = "left";
+      ctx.strokeStyle = LINE; ctx.beginPath(); ctx.moveTo(x0 + 0.5, yTop + 4); ctx.lineTo(x0 + 0.5, yBot - 2); ctx.stroke();
       ctx.save();
       ctx.beginPath(); ctx.rect(x0, yTop, x1 - x0, h); ctx.clip();
       if (state.overlay) ser.overlay.forEach(function (o) { drawSeries(ctx, o, X, Y); });
@@ -654,10 +754,10 @@
       ser.main.forEach(function (m) { drawSeries(ctx, m, X, Y); });
       ctx.restore();
       ctx.fillStyle = INK; ctx.font = "500 13.5px " + SANS;
-      var used = wrapText(ctx, STRIPS[k].name, 0, yTop + 18, L - 12, 16, yBot - 4);
+      var used = wrapText(ctx, STRIPS[k].name, 0, yTop + 18, nameW - 6, 16, yBot - 4);
       ctx.fillStyle = MUTED; ctx.font = "11.5px " + SANS;
-      var unitY = yTop + 18 + used * 16, unitLines = countLines(ctx, STRIPS[k].unit, L - 12);
-      if (unitY + (unitLines - 1) * 14 <= yBot - 4) wrapText(ctx, STRIPS[k].unit, 0, unitY, L - 12, 14);
+      var unitY = yTop + 18 + used * 16, unitLines = countLines(ctx, STRIPS[k].unit, nameW - 6);
+      if (unitY + (unitLines - 1) * 14 <= yBot - 4) wrapText(ctx, STRIPS[k].unit, 0, unitY, nameW - 6, 14);
     });
   }
 
@@ -761,7 +861,7 @@
     var p = liveParams();
     stream = new Live(p);
     liveClock = 0;
-    try { liveClock = Math.min(state.duration_s, 90) + 1; stream.advanceTo(liveClock); $("status").textContent = ""; }
+    try { liveClock = 91; stream.advanceTo(liveClock); $("status").textContent = ""; }
     catch (err) { $("status").textContent = "These settings don\u2019t fit together: " + err.message + "."; }
     lastTs = null; liveDirty = true; liveRanges = {};
     if (liveRaf === null) liveRaf = requestAnimationFrame(tick);
@@ -795,12 +895,12 @@
     var dt = lastTs === null ? 0 : Math.min(0.1, (ts - lastTs) / 1000);
     lastTs = ts;
     try {
-      if (!state.paused) { liveClock += dt; stream.advanceTo(liveClock); liveDirty = true; }
+      if (!state.paused) { liveClock += dt * state.speed; stream.advanceTo(liveClock); liveDirty = true; }
       if (!liveDirty) return;
       liveDirty = false;
-      var win = stream.window(state.duration_s, 0.02);
+      var win = stream.window(state.span, 0.02);
       lastSim = win;
-      drawStrips(win);
+      drawStrips(win, 0, state.span);
       var done = win.breaths.slice(-5), loops = {
         breaths: done.map(function (b) { return { start: b.lo / win.fs, end: b.hi / win.fs, sigh: b.sigh }; }),
         current: [done.length ? done[done.length - 1].hi : Math.max(0, win.n - 5 * win.fs), win.n - 1]
@@ -819,6 +919,32 @@
     }
   }
 
+  // Zoom steps for the time axis. The live view keeps 90 s; a snapshot shows up to its length.
+  var SPANS = [5, 10, 15, 20, 30, 45, 60, 90];
+  function maxSpan() { return live() ? 90 : state.duration_s; }
+  function shownSpan() { return Math.min(state.span, maxSpan()); }
+  function snapshotT0() { var sp = shownSpan(); state.viewStart = clamp(state.viewStart, 0, Math.max(0, state.duration_s - sp)); return state.viewStart; }
+  function drawSnapshotStrips() { if (lastSim && !lastSim.live) drawStrips(lastSim, snapshotT0(), shownSpan()); }
+  function zoom(dir, anchor) {
+    var cur = shownSpan(), next = cur, i;
+    if (dir < 0) { for (i = SPANS.length - 1; i >= 0; i--) if (SPANS[i] < cur - 1e-9) { next = SPANS[i]; break; } }
+    else { next = maxSpan(); for (i = 0; i < SPANS.length; i++) if (SPANS[i] > cur + 1e-9) { next = Math.min(SPANS[i], maxSpan()); break; } }
+    if (next === cur) return;
+    if (!live()) {
+      var t0 = snapshotT0(), a = anchor === undefined ? t0 + cur / 2 : anchor;
+      state.viewStart = a - (a - t0) * next / cur;
+    }
+    state.span = next;
+    syncZoom();
+    if (live()) { liveRanges = {}; liveDirty = true; } else drawSnapshotStrips();
+  }
+  function syncZoom() {
+    var sp = shownSpan();
+    $("spanLabel").textContent = sp + " s";
+    $("zoomIn").disabled = sp <= SPANS[0];
+    $("zoomOut").disabled = sp >= maxSpan();
+  }
+
   function render() {
     var sim;
     try {
@@ -830,11 +956,12 @@
     }
     lastSim = sim;
     var summary = S.breathSummary(sim);
-    drawStrips(sim);
+    drawSnapshotStrips();
     drawLoop($("fv"), sim, summary, sim.volume, sim.flow, "Volume above resting level (L)", "Flow (L/s), breathing in up", true);
     drawLoop($("km"), sim, summary, sim.ab, sim.rc, "Abdomen band (L)", "Chest band (L)", false);
     drawNumbers(summary);
     $("pyCode").textContent = pythonCall();
+    syncZoom();
     window.__simOK = true;
   }
 
@@ -850,6 +977,51 @@
   });
   document.querySelectorAll("[data-view]").forEach(function (b) { b.addEventListener("click", function () { setView(b.dataset.view); }); });
   $("pause").addEventListener("click", togglePause);
+  document.querySelectorAll("[data-speed]").forEach(function (b) {
+    b.addEventListener("click", function () { state.speed = Number(b.dataset.speed); syncEvents(); });
+  });
+  $("zoomIn").addEventListener("click", function () { zoom(-1); });
+  $("zoomOut").addEventListener("click", function () { zoom(1); });
+
+  // Recordings canvas: Ctrl/Cmd + scroll (or a trackpad pinch) zooms; in a snapshot, dragging
+  // or scrolling sideways pans and a click places or removes an event.
+  var cv = $("strips"), drag = null, wheelAcc = 0;
+  function timeAt(clientX) {
+    var x = clientX - cv.getBoundingClientRect().left;
+    return geom.t0 + (x - geom.x0) / (geom.x1 - geom.x0) * geom.span;
+  }
+  cv.addEventListener("wheel", function (e) {
+    if (!geom) return;
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      wheelAcc += e.deltaY;
+      if (Math.abs(wheelAcc) > 40) { zoom(wheelAcc > 0 ? 1 : -1, timeAt(e.clientX)); wheelAcc = 0; }
+    } else if (!live() && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      e.preventDefault();
+      state.viewStart += e.deltaX / (geom.x1 - geom.x0) * geom.span;
+      drawSnapshotStrips();
+    }
+  }, { passive: false });
+  cv.addEventListener("pointerdown", function (e) {
+    if (!geom || live()) return;
+    drag = { x: e.clientX, start: snapshotT0(), moved: false };
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 4) drag.moved = true;
+    if (drag.moved) { state.viewStart = drag.start - dx / (geom.x1 - geom.x0) * geom.span; drawSnapshotStrips(); }
+  });
+  cv.addEventListener("pointerup", function (e) {
+    var d = drag;
+    drag = null;
+    if (!d || d.moved || !geom) return;
+    var y = e.clientY - cv.getBoundingClientRect().top, x = e.clientX - cv.getBoundingClientRect().left;
+    if (x < geom.x0 || x > geom.x1 || y < geom.top || y > geom.bottom) return;
+    placeEvent(timeAt(e.clientX));
+  });
+  cv.addEventListener("pointercancel", function () { drag = null; });
   $("overlay").addEventListener("change", function (e) { state.overlay = e.target.checked; schedule(); });
   $("copyPy").addEventListener("click", function () {
     var text = pythonCall(), status = $("copyStatus");
@@ -870,6 +1042,7 @@
   renderEvents();
   renderControls();
   renderStripList();
+  syncZoom();
   if (live()) startLive(); else render();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
 })();

@@ -13,7 +13,7 @@ globalThis.BreathSim = BreathSim;
 const LiveStream = require(join(here, "..", "stream.js"));
 
 const presets = ["quiet_rest", "seated_rest", "mild_bronchoconstriction", "moderate_bronchoconstriction"];
-const keys = [["flow", "flow"], ["volume", "vol"], ["pmus", "pmus"], ["rc", "rc"], ["ab", "ab"], ["pressure", "pres"], ["belt", "belt"]];
+const keys = [["flow", "flow"], ["volume", "vol"], ["pmus", "pmus"], ["rc", "rc"], ["ab", "ab"], ["pressure", "pres"], ["belt", "belt"], ["capno", "capno"], ["therm", "therm"]];
 let worst = 0;
 for (const preset of presets) {
   const batch = BreathSim.simulate({
