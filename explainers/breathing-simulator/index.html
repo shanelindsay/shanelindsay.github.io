@@ -13,11 +13,18 @@
   @font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("/fonts/ibm-plex-sans-600.ttf") format("truetype"); }
   :root { --ink: #15212b; --muted: #5d605e; --paper: #f5f1e7; --accent: #a63e2b; --blue: #205b90; --line: #d3d0c7; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #f2ede1 url("/images/generated/site-texture.webp") center / 900px repeat; background-blend-mode: multiply; color: var(--ink); font: 16px/1.6 "IBM Plex Sans", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 "IBM Plex Sans", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
   main { max-width: 1320px; margin: 0 auto; padding: 32px 32px 72px; }
   a { color: var(--accent); text-underline-offset: 3px; }
   a:hover { color: var(--ink); }
-  .back { font-size: 15px; margin: 0 0 18px; }
+  .sim-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px 28px; flex-wrap: wrap; }
+  .sim-head-text { min-width: 0; }
+  .sim-logo { display: inline-flex; align-items: center; padding-bottom: 12px; opacity: .94; transition: opacity .15s; }
+  .sim-logo:hover { opacity: 1; }
+  .sim-logo img { height: 46px; width: auto; display: block; }
+  .prose h3 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 20px; line-height: 1.25; margin: 22px 0 8px; }
+  .prose ul { margin: 0 0 1em; padding-left: 1.25em; }
+  .back { font-size: 15px; margin: 0 0 14px; }
   h1 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: clamp(34px, 4vw, 52px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 14px; }
   h2 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 28px; line-height: 1.2; margin: 52px 0 12px; }
   .prose { max-width: 74ch; font-size: 17.5px; }
@@ -151,14 +158,21 @@
   }
   @media (max-width: 620px) {
     main { padding: 20px 18px 56px; }
+    .sim-logo { padding-bottom: 4px; }
+    .sim-logo img { height: 36px; }
     .lower { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
 </head>
 <body>
 <main>
-<p class="back"><a href="/research/">&larr; Research</a></p>
-<h1>Neuroresp breathing simulator</h1>
+<header class="sim-head">
+  <div class="sim-head-text">
+    <p class="back"><a href="/research/">&larr; Research</a><span class="sep">&middot;</span><a href="/neuroresp/">Neuroresp</a></p>
+    <h1>Neuroresp breathing simulator</h1>
+  </div>
+  <a class="sim-logo" href="https://github.com/shanelindsay/neuroresp" title="neuroresp on GitHub" aria-label="neuroresp on GitHub"><img src="/images/neuroresp/logo.png" alt="neuroresp" width="660" height="173"></a>
+</header>
 
 <div class="topbar">
   <button type="button" class="box" id="sideToggle" aria-controls="sidebar" aria-expanded="true">&#9776; Hide settings</button>
@@ -221,13 +235,23 @@
 
 <div class="prose">
 <h2>How it works</h2>
-<p>This is the breathing simulator from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a>, an open-source Python toolkit for measuring breathing in physiology and brain imaging, ported to JavaScript so it runs in the browser. Snapshot gives the same output as <code>simulate_respiration</code> in Python, and the Copy Python call button gives the matching call.</p>
-<p>The simulator is built on physics. Breathing muscles produce a pressure that drives air through airways with resistance into lungs with elastic recoil, and the resulting flow and volume are solved step by step. Narrowed airways, stiff lungs and air trapping come from changing the resistance and stiffness, with an optional second lung region that is narrowed more than the first. Each breath is shared between the ribcage and the abdomen, with a timing offset between them. A heartbeat clock that speeds up and slows down with breathing drives the ECG, finger pulse and impedance. Each recording is then calculated from these shared signals with its own sensor behaviour: nasal pressure that grows with the square of flow, thermal lag in the thermistor, drift and clipping in the belt, gas carried through the airways for the capnograph, and head movement for MEG and MRI.</p>
-<p><a href="https://neuropsychology.github.io/NeuroKit/">NeuroKit2</a> also simulates breathing, ECG and pulse signals, but generates each one separately from its own waveform model. Here every recording comes from the same simulated person, so you can see how each sensor changes the same breaths.</p>
-<p>The Reconstruct view runs the model in reverse. Starting from one or two observed channels (either real paired open-access recordings or a live synthetic participant), it projects the remaining sensors with 90% credible bands, rescues clipped belt peaks when paired with ECG or MRI B0, and lets you switch between blind adult priors and lifespan demographic priors (age, sex, height, and BMI).</p>
-<p>Settings in Live and Snapshot are textbook values for resting adults and have not been fitted to any particular person or group. The <a href="https://github.com/shanelindsay/neuroresp/blob/main/docs/simulation.md">neuroresp documentation</a> gives the equations and a comparison with real recordings.</p>
-</div>
+<p>This browser port of <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a> runs the same physics engine as <code>simulate_respiration</code> in Python, so you can see how different sensors read the same breaths.</p>
 
+<h3>One lung model, every sensor</h3>
+<ul>
+  <li><strong>Shared physiology:</strong> Breathing muscles generate pressure across airway resistance and lung stiffness (with an optional narrowed second lung region), splitting each breath between ribcage and abdomen while driving a breath-coupled heartbeat clock.</li>
+  <li><strong>Realistic sensor distortions:</strong> Every trace comes from that single ground truth: square-law nasal pressure, thermistor thermal lag, AC belt drift and rail clipping, airway gas transport for capnography, and head movement for MEG and MRI. Unlike waveform generators such as <a href="https://neuropsychology.github.io/NeuroKit/">NeuroKit2</a>, signals stay physically linked.</li>
+</ul>
+
+<h3>Three views</h3>
+<ul>
+  <li><strong>Live:</strong> Runs continuously; parameter changes and events apply from the next breath.</li>
+  <li><strong>Snapshot:</strong> Fixed window matching Python&rsquo;s <code>simulate_respiration</code> (use <em>Copy Python call</em> to reproduce it).</li>
+  <li><strong>Reconstruct:</strong> Runs in reverse from one or two observed channels (open-access real recordings or a live synthetic person), projecting unobserved sensors with 90% credible bands, rescuing clipped belts with ECG or MRI B0, and toggling between blind adult priors and lifespan demographic priors (age, sex, height, and BMI).</li>
+</ul>
+
+<p>Live and Snapshot defaults use textbook resting-adult values; Reconstruct demographic priors come from multi-cohort resting lifespan curves. Full equations and real-data comparisons are in the <a href="https://github.com/shanelindsay/neuroresp/blob/main/docs/simulation.md">neuroresp simulation docs</a> and <a href="https://github.com/shanelindsay/neuroresp/blob/main/docs/tutorials/index.md">tutorials</a>.</p>
+</div>
 <p class="licence">&copy; 2026 Shane Lindsay. Text and figures licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simulator code from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a> under the MIT licence. 3D anatomical meshes adapted from BodyParts3D (&copy; DBCLS, CC BY 4.0) via <a href="https://github.com/MervinR07/open-anatomy-3d">open-anatomy-3d</a>. Real sample snippets in Reconstruct come from open-access recordings in PhysioNet CPAP (CC BY 4.0) and Schumann et al. (2025).</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
