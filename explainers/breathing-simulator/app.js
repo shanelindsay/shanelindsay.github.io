@@ -671,13 +671,15 @@
     return out;
   }
 
-  function drawLoop(cv, sim, summary, xs, ys, xLabel, yLabel, xFromZero) {
+  function drawLoop(cv, sim, summary, xs, ys, xLabel, yLabel, xFromZero, key) {
     var W = cv.parentElement.clientWidth, H = clamp(Math.round(W * 0.85), 190, 280), ctx = setupCanvas(cv, W, H);
     var box = { l: 46, r: W - 8, t: 8, b: H - 36 }, rows = summary.breaths;
-    if (!rows.length) { ctx.fillStyle = MUTED; ctx.font = "13px " + SANS; ctx.fillText("No complete breaths in view.", box.l, 30); return; }
     var segs = rows.map(function (rw) {
       return { lo: Math.round(rw.start * sim.fs), hi: Math.min(sim.n - 1, Math.round(rw.end * sim.fs)), sigh: rw.sigh };
     });
+    // Live view: the breath in progress, drawn up to the newest sample.
+    if (summary.current && summary.current[1] > summary.current[0]) segs.push({ lo: summary.current[0], hi: summary.current[1], current: true });
+    if (!segs.length) { ctx.fillStyle = MUTED; ctx.font = "13px " + SANS; ctx.fillText("No complete breaths in view.", box.l, 30); return; }
     var xr = [Infinity, -Infinity], yr = [Infinity, -Infinity];
     segs.forEach(function (sg) {
       for (var i = sg.lo; i <= sg.hi; i++) {
@@ -685,6 +687,7 @@
       }
     });
     if (xFromZero) xr[0] = Math.min(0, xr[0]);
+    if (sim.live && key) { xr = steadyRange(key + "x", xr); yr = steadyRange(key + "y", yr); }
     var xp = (xr[1] - xr[0]) * 0.06 || 0.1, yp = (yr[1] - yr[0]) * 0.08 || 0.1;
     if (!xFromZero) xr[0] -= xp;
     xr[1] += xp; yr[0] -= yp; yr[1] += yp;
@@ -708,17 +711,22 @@
     ctx.textAlign = "center"; ctx.fillStyle = MUTED; ctx.fillText(xLabel, (box.l + box.r) / 2, H - 6);
     ctx.save(); ctx.translate(11, (box.t + box.b) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(yLabel, 0, 0); ctx.restore();
     ctx.textAlign = "left";
-    var lastNormal = -1;
-    segs.forEach(function (sg, i) { if (!sg.sigh) lastNormal = i; });
+    var lastNormal = -1, hasCurrent = segs.some(function (sg) { return sg.current; });
+    if (!hasCurrent) segs.forEach(function (sg, i) { if (!sg.sigh) lastNormal = i; });
     ctx.save();
     ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
     segs.forEach(function (sg, i) {
       ctx.beginPath();
       for (var j = sg.lo; j <= sg.hi; j++) { if (j === sg.lo) ctx.moveTo(X(xs[j]), Y(ys[j])); else ctx.lineTo(X(xs[j]), Y(ys[j])); }
+      var bold = sg.current || i === lastNormal;
       ctx.strokeStyle = sg.sigh ? ACCENT : INK;
-      ctx.globalAlpha = i === lastNormal ? 1 : sg.sigh ? 0.7 : 0.28;
-      ctx.lineWidth = i === lastNormal ? 1.8 : 1.1;
+      ctx.globalAlpha = bold ? 1 : sg.sigh ? 0.7 : 0.28;
+      ctx.lineWidth = bold ? 1.8 : 1.1;
       ctx.stroke();
+      if (sg.current) {
+        ctx.fillStyle = ACCENT;
+        ctx.beginPath(); ctx.arc(X(xs[sg.hi]), Y(ys[sg.hi]), 3.5, 0, 2 * Math.PI); ctx.fill();
+      }
     });
     ctx.restore();
   }
@@ -795,11 +803,14 @@
       var win = stream.window(state.duration_s, 0.02);
       lastSim = win;
       drawStrips(win);
+      var done = win.breaths.slice(-5), loops = {
+        breaths: done.map(function (b) { return { start: b.lo / win.fs, end: b.hi / win.fs, sigh: b.sigh }; }),
+        current: [done.length ? done[done.length - 1].hi : Math.max(0, win.n - 5 * win.fs), win.n - 1]
+      };
+      drawLoop($("fv"), win, loops, win.volume, win.flow, "Volume above resting level (L)", "Flow (L/s), breathing in up", true, "fv");
+      drawLoop($("km"), win, loops, win.ab, win.rc, "Abdomen band (L)", "Chest band (L)", false, "km");
       if (ts - lastLower > 250 || state.paused) {
         lastLower = ts;
-        var recent = win.breaths.slice(-6).map(function (b) { return { start: b.lo / win.fs, end: b.hi / win.fs, sigh: b.sigh }; });
-        drawLoop($("fv"), win, { breaths: recent }, win.volume, win.flow, "Volume above resting level (L)", "Flow (L/s), breathing in up", true);
-        drawLoop($("km"), win, { breaths: recent }, win.ab, win.rc, "Abdomen band (L)", "Chest band (L)", false);
         drawNumbers(stream.summary());
         $("pyCode").textContent = pythonCall();
       }
