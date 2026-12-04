@@ -368,12 +368,12 @@
 
       // Curated editorial museum-atlas PBR materials
       mats.lung_r = new T.MeshPhysicalMaterial({
-        color: 0x3b7699, roughness: 0.38, metalness: 0.0, clearcoat: 0.28, clearcoatRoughness: 0.35,
-        transparent: true, opacity: 0.46, depthWrite: false, side: T.DoubleSide
+        color: 0x2a668a, roughness: 0.38, metalness: 0.0, clearcoat: 0.28, clearcoatRoughness: 0.35,
+        transparent: true, opacity: 0.56, depthWrite: false, side: T.DoubleSide
       });
       mats.lung_l = new T.MeshPhysicalMaterial({
-        color: 0x2b6488, roughness: 0.40, metalness: 0.0, clearcoat: 0.24, clearcoatRoughness: 0.35,
-        transparent: true, opacity: 0.80
+        color: 0x1e567a, roughness: 0.40, metalness: 0.0, clearcoat: 0.24, clearcoatRoughness: 0.35,
+        transparent: true, opacity: 0.84
       });
       mats.bronchi = new T.MeshPhysicalMaterial({
         color: 0xc87d63, roughness: 0.44, clearcoat: 0.15, emissive: 0xb85a30, emissiveIntensity: 0.0
@@ -385,7 +385,7 @@
         emissive: HEART_FLASH, emissiveIntensity: 0.10
       });
       mats.diaphragm = new T.MeshPhysicalMaterial({ color: 0xa64330, roughness: 0.54, clearcoat: 0.10, side: T.DoubleSide });
-      mats.ribs_l = new T.MeshStandardMaterial({ color: 0xe6decb, roughness: 0.48, transparent: true, opacity: 0.90 });
+      mats.ribs_l = new T.MeshStandardMaterial({ color: 0xd9cfb8, roughness: 0.48, transparent: true, opacity: 0.92 });
       mats.ribs_r = new T.MeshStandardMaterial({ color: 0xe6decb, roughness: 0.50, transparent: true, opacity: 0.26, depthWrite: false });
       mats.sternum = new T.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.48, transparent: true, opacity: 0.88 });
       mats.spine_thoracic = new T.MeshStandardMaterial({ color: 0xd8cfbc, roughness: 0.55, transparent: true, opacity: 0.82 });
