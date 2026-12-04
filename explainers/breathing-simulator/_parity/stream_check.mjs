@@ -12,17 +12,17 @@ const BreathSim = require(join(here, "..", "sim.js"));
 globalThis.BreathSim = BreathSim;
 const LiveStream = require(join(here, "..", "stream.js"));
 
-const presets = ["quiet_rest", "seated_rest", "mild_bronchoconstriction", "moderate_bronchoconstriction"];
+const presets = Object.keys(BreathSim.PRESETS);
 const keys = [["flow", "flow"], ["volume", "vol"], ["pmus", "pmus"], ["rc", "rc"], ["ab", "ab"], ["pressure", "pres"], ["belt", "belt"], ["capno", "capno"], ["therm", "therm"]];
 let worst = 0;
 for (const preset of presets) {
   const batch = BreathSim.simulate({
-    model: "mechanics", preset, duration_s: 40, fs: 100, rate_sd_bpm: 0, vt_cv: 0, noise_level: 0,
+    model: "mechanics", preset, duration_s: 100, fs: 100, rate_sd_bpm: 0, vt_cv: 0, noise_level: 0,
     mayer_amp_bpm: 0, belt_clip_quantile: null, seed: 0,
   });
   const live = new LiveStream(Object.assign({}, batch.params, { hold_len: 6, hold_phase: "peak" }));
-  live.advanceTo(40);
-  const n = 3500;
+  live.advanceTo(100);
+  const n = 9500;
   const cells = [];
   for (const [bk, lk] of keys) {
     let err = 0, lo = Infinity, hi = -Infinity;
@@ -36,7 +36,7 @@ for (const preset of presets) {
     cells.push(bk + " " + rel.toExponential(1));
   }
   let eerr = 0, elo = Infinity, ehi = -Infinity;
-  for (let i = 0; i < 17000; i++) {
+  for (let i = 0; i < 47000; i++) {
     const b = batch.ecg[i];
     eerr = Math.max(eerr, Math.abs(b - live.ecg.get(i)));
     elo = Math.min(elo, b); ehi = Math.max(ehi, b);

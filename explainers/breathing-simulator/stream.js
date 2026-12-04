@@ -46,7 +46,8 @@
     for (i = 0; i < 9; i++) this.mayerPh.push(this.rng.uniform() * 2 * Math.PI);
     this.zRate = this.rng.normal(); this.zAmp = this.rng.normal(); this.dRate = this.rng.normal(); this.dAmp = this.rng.normal();
     this.first = true; this.prevStartS = 0; this.prevSigh = false; this.plan = null; this.finish = null; this.basePmax = null;
-    this.pending = { sigh: false, hold: false, swallow: false, loose: false };
+    this.pending = { sigh: false, hold: false, swallow: false, loose: false, obstruct: false };
+    this.occ = null; this.occW = []; this.nextOcc = null; this.arousal = 0;
     this.swallow = null; this.loose = null; this.lastRelease = -1;
     this.u = 0; this.bx = 0; this.by = 0; this.rail = null; this.railQ = undefined; this.nextRail = 0;
     this.volMid = 0; this.volFloor = 0; this.nextMid = 0; this.uv = null;
@@ -98,13 +99,30 @@
       else { this.holdW.push([(start + ti + te) / fs, (start + ti + te + holdLen) / fs]); te += holdLen; }
     }
     var end = holdStart !== null ? holdEnd + te : start + ti + te;
+    // Obstructive apnoeas start at a breath onset, from the button or a repeating schedule.
+    if (p.obstructive_period_s > 0 && p.obstructive_duration_s > 0) { if (this.nextOcc === null) this.nextOcc = start / fs + 0.35 * p.obstructive_period_s; }
+    else this.nextOcc = null;
+    if (this.pending.obstruct || (this.nextOcc !== null && start / fs >= this.nextOcc)) {
+      var occLen = I.pyRound(Math.max(p.obstructive_duration_s, 2) * fs);
+      this.occ = [start, start + occLen]; this.occW.push([start / fs, (start + occLen) / fs]);
+      if (this.nextOcc !== null && start / fs >= this.nextOcc) this.nextOcc = start / fs + p.obstructive_period_s;
+      this.pending.obstruct = false;
+    }
     var sigh = this.pending.sigh;
     this.pending.sigh = false;
     if (sigh && holdStart === null) { var extra = I.pyRound(p.post_sigh_pause_s * fs); te += extra; end += extra; }
     var base = p.peak_pmus_cmh2o !== null && p.peak_pmus_cmh2o !== undefined ? p.peak_pmus_cmh2o : I.calibratePeak(p.vt_l, 60 / p.rate_bpm, duty, p);
     this.basePmax = base;
     var recovery = this.prevSigh && !sigh ? p.post_sigh_scale : 1;
-    var pmax = base * ampDrift * Math.exp(-0.5 * sigma * sigma + sigma * this.zAmp) * (sigh ? p.sigh_scale : recovery);
+    var scale = ampDrift * Math.exp(-0.5 * sigma * sigma + sigma * this.zAmp) * (sigh ? p.sigh_scale : recovery);
+    if (p.periodic_cycle_s > 0) {
+      var phi = (((start + 0.5 * period) / fs) % p.periodic_cycle_s) / p.periodic_cycle_s, active = Math.max(0.05, 1 - p.periodic_apnoea_frac);
+      scale = phi >= active ? 0 : scale * 1.60 * Math.sin(Math.PI * phi / active);
+    }
+    var mid = start + Math.floor(ti / 2);
+    if (this.occ && this.occ[0] <= mid && mid < this.occ[1]) { scale *= 1.15 + 0.85 * (mid - this.occ[0]) / Math.max(1, this.occ[1] - this.occ[0]); this.arousal = 2; }
+    else if (this.arousal > 0) { scale *= this.arousal === 2 ? 1.65 : 1.30; this.arousal--; }
+    var pmax = base * scale;
     this.prevSigh = sigh;
     if (sigh) this.sighW.push([start / fs, end / fs]);
     if (this.plan) this.finish = { pl: this.plan, e: start };
@@ -191,8 +209,10 @@
       var ll = I.pyRound(3 * fs);
       this.loose = [k, k + ll, k > 0 ? this.belt.get(k - 1) : 0]; this.looseW.push([k / fs, (k + ll) / fs]);
     }
-    var pl = this.plan, pm = this.pmusAt(k);
-    var closed = (pl.holdStart !== null && k >= pl.holdStart && k < pl.holdEnd) || (this.swallow && k >= this.swallow[0] && k < this.swallow[1]) ? 1 : 0;
+    var pl = this.plan, pm = this.pmusAt(k), swallowing = this.swallow && k >= this.swallow[0] && k < this.swallow[1];
+    if (swallowing) pm = 0;
+    var occluded = this.occ && k >= this.occ[0] && k < this.occ[1];
+    var closed = (pl.holdStart !== null && k >= pl.holdStart && k < pl.holdEnd) || swallowing || occluded ? 1 : 0;
     var rampN = I.pyRound(0.06 * fs), g = 0;
     if (!closed) {
       if (k > 0 && this.closed.get(k - 1)) this.lastRelease = k;
@@ -221,10 +241,13 @@
     this.vol.set(k, v); this.flow.set(k, q); this.pmus.set(k, pm); this.g.set(k, g); this.closed.set(k, closed);
 
     var rcf = p.rc_fraction, lag = p.rc_ab_lag_s;
-    if (lag === 0) this.u = 0;
+    var paradox = closed && pm > 0;
+    if (lag === 0 && !paradox && !this.u) this.u = 0;
     else if (k > 0) {
-      var alpha = Math.exp(-(1 / fs) / Math.max(0.06, 0.5 * Math.abs(lag)));
-      this.u = alpha * this.u + (1 - alpha) * rcf * (1 - rcf) * lag * 0.5 * (this.flow.get(k - 1) + q);
+      // Konno-Mead lag, plus ribcage-abdomen opposition when breathing against a closed airway.
+      var alpha = Math.exp(-(1 / fs) / (lag !== 0 ? Math.max(0.06, 0.5 * Math.abs(lag)) : 0.06));
+      var target = rcf * (1 - rcf) * lag * 0.5 * (this.flow.get(k - 1) + q) - (paradox ? 0.020 * pm : 0);
+      this.u = alpha * this.u + (1 - alpha) * target;
     }
     var rcv = rcf * v + this.u, abv = (1 - rcf) * v - this.u;
     this.rc.set(k, rcv); this.ab.set(k, abv);
@@ -325,7 +348,7 @@
   L.trim = function (tk) {
     var old = tk - KEEP_S + 5;
     while (this.mri.length && this.mri[0][0] < old) this.mri.shift();
-    ["sighW", "holdW", "swallowW", "looseW"].forEach(function (key) { this[key] = this[key].filter(function (w) { return w[1] >= old; }); }, this);
+    ["sighW", "holdW", "swallowW", "looseW", "occW"].forEach(function (key) { this[key] = this[key].filter(function (w) { return w[1] >= old; }); }, this);
   };
 
   // A plain-array view of the last dur seconds, ending lag seconds before the newest sample.
@@ -363,7 +386,7 @@
       capno: sl(this.capno), therm: sl(this.therm), imped: sl(this.imp), megAp: sl(this.megAp), megPitch: sl(this.megPitch), bold: bold,
       ecgTime: ecgTime, ecg: this.ecg.slice(e0, e1 + 1), pe: pe,
       mriSubTime: Float64Array.from(subT), mriSub: Float64Array.from(subV), mriVolTime: Float64Array.from(volT), mriVol: Float64Array.from(volV),
-      sighWindows: inView(this.sighW), holdWindows: inView(this.holdW), swallowWindows: inView(this.swallowW), looseWindows: inView(this.looseW),
+      sighWindows: inView(this.sighW), obstructiveWindows: inView(this.occW), holdWindows: inView(this.holdW), swallowWindows: inView(this.swallowW), looseWindows: inView(this.looseW),
       breaths: this.breaths.filter(function (b) { return b.lo >= iStart && b.hi <= iEnd; })
         .map(function (b) { return Object.assign({}, b, { lo: b.lo - iStart, hi: b.hi - iStart }); }),
       basePmax: this.basePmax

@@ -13,18 +13,23 @@
   // breathing and heart settings first, so presets don't inherit each other's values.
   var DEFAULT_BREATH = { rate_bpm: 14, vt_l: 0.5, rate_sd_bpm: 1, vt_cv: 0.08, duty_cycle: 0.4, effort_mode: "vt",
     heart_rate_bpm: 68, rsa_amp_bpm: 6, mayer_amp_bpm: 2.5, qrs_mod_depth: 0.2 };
+  // neuroresp presets, grouped for the menu.
   var BREATHING = [
-    ["rest_supine", "Lying at rest", "quiet_rest", {}],
-    ["rest_seated", "Sitting at rest", "seated_rest", {}],
-    ["slow_deep", "Slow deep breathing", "quiet_rest", { rate_bpm: 6, vt_l: 1.0, rsa_amp_bpm: 12 }],
-    ["fast_shallow", "Fast shallow breathing", "quiet_rest", { rate_bpm: 22, vt_l: 0.35, rsa_amp_bpm: 3, heart_rate_bpm: 80 }],
-    ["older", "Older adult, weak heart-rate swing", "quiet_rest", { rsa_amp_bpm: 1, heart_rate_bpm: 64 }],
-    ["mild", "Mild airway narrowing", "mild_bronchoconstriction", {}],
-    ["moderate", "Moderate airway narrowing", "moderate_bronchoconstriction", {}],
-    ["stiff", "Stiff lungs (restrictive)", "quiet_rest", { compliance_l_cmh2o: 0.045, rate_bpm: 22, vt_l: 0.35 }],
-    ["trapping", "Air trapping (floppy lungs, narrow airways)", "quiet_rest",
-      { compliance_l_cmh2o: 0.16, resistance_cmh2o_s_l: 7, exp_resistance_ratio: 1.5, volume_resistance_slope: 1.0 }]
+    ["quiet_rest", "Lying at rest", "Rest and posture"],
+    ["seated_rest", "Sitting at rest", "Rest and posture"],
+    ["slow_deep", "Slow deep breathing", "Rest and posture"],
+    ["fast_stressed", "Fast, stressed breathing", "Rest and posture"],
+    ["healthy_ageing", "Older adult, weak heart-rate swing", "Rest and posture"],
+    ["mild_bronchoconstriction", "Mild airway narrowing", "Airways and lungs"],
+    ["moderate_bronchoconstriction", "Moderate airway narrowing", "Airways and lungs"],
+    ["restrictive_stiff", "Stiff lungs (restrictive)", "Airways and lungs"],
+    ["air_trapping", "Air trapping", "Airways and lungs"],
+    ["nrem_sleep", "Non-REM sleep", "Sleep"],
+    ["rem_sleep", "REM sleep", "Sleep"],
+    ["cheyne_stokes", "Cheyne\u2013Stokes breathing", "Sleep"],
+    ["obstructive_apnoea", "Obstructive sleep apnoea", "Sleep"]
   ];
+  var LONG_PRESETS = { cheyne_stokes: true, obstructive_apnoea: true };
   // Recording problems: settings, the recordings that show the problem, and an event to add.
   var PROBLEMS = [
     ["clip", "Belt clipping on a sigh", { belt_clip: 0.97 }, ["flow", "bands", "belt"], "sigh"],
@@ -41,11 +46,11 @@
 
   var state = Object.assign({
     view: "live", paused: false,
-    mode: "simple", names: "plain", model: "mechanics", preset: "quiet_rest", activePreset: "rest_supine", problem: "",
+    mode: "simple", names: "plain", model: "mechanics", preset: "quiet_rest", activePreset: "quiet_rest", problem: "",
     asthma: false, narrowing: 0, narrowingPos: 0, effort_mode: "vt", peak_pmus_cmh2o: 6,
     duration_s: 30, fs: 100, seed: 1,
     rate_bpm: 14, rate_sd_bpm: 1, duty_cycle: 0.4, inh_pause_s: 0.15, exp_pause_s: 0.4, vt_l: 0.5, vt_cv: 0.08,
-    sighs: [6.6], holds: [], swallows: [], looses: [], tool: "sigh",
+    sighs: [6.6], holds: [], swallows: [], looses: [], obstructions: [], tool: "sigh",
     sigh_scale: 2.2, hold_len: 6, hold_phase: "peak",
     ac_highpass_hz: 0.05, belt_clip: 1, noise_level: 0.01,
     capno_delay_s: 2.0, dead_space_l: 0.15, thermistor_tau_s: 0.70,
@@ -75,6 +80,7 @@
     { id: "variability", title: "Variation between breaths" },
     { id: "events", title: "Sighs, holds and swallows" },
     { id: "heart", title: "Heart" },
+    { id: "sleep", title: "Sleep patterns" },
     { id: "gas", title: "Capnograph and thermistor" },
     { id: "mri", title: "MRI" },
     { id: "run", title: "Model and snapshot length" }
@@ -143,6 +149,12 @@
     { k: "mayer_amp_bpm", g: "heart", label: "Slow blood pressure waves (about 10 s)", min: 0, max: 6, step: 0.1, fmt: function (v) { return fix(v, 1) + " /min"; } },
     { k: "qrs_mod_depth", g: "heart", label: "Change in ECG beat height with breathing", min: 0, max: 0.5, step: 0.01, fmt: function (v) { return Math.round(v * 100) + "%"; } },
 
+    { k: "periodic_cycle_s", g: "sleep", mechOnly: true, label: "Cheyne–Stokes cycle length", min: 0, max: 90, step: 1,
+      fmt: function (v) { return v === 0 ? "off" : v + " s"; }, tip: "Breathing waxes and wanes over this cycle, with a pause in each. A prescribed pattern, not a model of blood-gas control." },
+    { k: "periodic_apnoea_frac", g: "sleep", mechOnly: true, label: "Share of each cycle without breathing", min: 0, max: 0.85, step: 0.01, fmt: function (v) { return Math.round(v * 100) + "%"; } },
+    { k: "obstructive_period_s", g: "sleep", mechOnly: true, label: "Time between obstructive apnoeas", min: 0, max: 120, step: 1,
+      fmt: function (v) { return v === 0 ? "off" : v + " s"; }, tip: "The airway closes while breathing efforts continue: no airflow, chest and abdomen move in opposite directions, efforts grow, then two recovery breaths." },
+    { k: "obstructive_duration_s", g: "sleep", mechOnly: true, label: "Obstructive apnoea length", min: 4, max: 30, step: 1, fmt: function (v) { return v + " s"; } },
     { k: "capno_delay_s", g: "gas", label: "Capnograph sampling delay", min: 0, max: 5, step: 0.1, fmt: function (v) { return fix(v, 1) + " s"; },
       tip: "Time for gas to travel down a sidestream sampling line; 0 for a mainstream sensor at the mouth." },
     { k: "dead_space_l", g: "gas", label: "Airway dead space", min: 0.05, max: 0.3, step: 0.005, fmt: function (v) { return fix(v, 3) + " L"; } },
@@ -181,12 +193,14 @@
   }
 
   function choosePreset(id) {
-    var b = find(BREATHING, id);
-    state.model = "mechanics"; state.preset = b[2]; state.activePreset = id;
-    Object.assign(state, DEFAULT_BREATH, S.PRESETS[b[2]], b[3]);
-    state.narrowing = PRESET_NARROWING[b[2]]; state.narrowingPos = state.narrowing;
+    state.model = "mechanics"; state.preset = id; state.activePreset = id;
+    Object.assign(state, DEFAULT_BREATH, S.PRESETS[id], S.SHARED_DEFAULTS[id] || {});
+    var nar = PRESET_NARROWING[id];
+    state.narrowing = nar === undefined ? 0 : nar; state.narrowingPos = state.narrowing;
     state.asthma = state.narrowing > 0;
-    renderControls(); renderStripList(); schedule();
+    // The sleep patterns repeat every 40-50 s, so show a longer stretch.
+    if (LONG_PRESETS[id]) { state.duration_s = Math.max(state.duration_s, 90); state.span = 90; liveRanges = {}; }
+    renderControls(); renderStripList(); syncZoom(); schedule();
   }
 
   // Settings the recording problems change, restored before the next problem is applied.
@@ -327,7 +341,7 @@
   // ------------------------------------------------------------------
   function holdText() { return fix(state.hold_len, state.hold_len % 1 ? 1 : 0) + " s breath hold"; }
 
-  var TOOLS = [["sigh", "Sigh"], ["hold", "Breath hold"], ["swallow", "Swallow"], ["loose", "Loose strap"]];
+  var TOOLS = [["sigh", "Sigh"], ["hold", "Breath hold"], ["swallow", "Swallow"], ["obstruct", "Obstructive apnoea"], ["loose", "Loose strap"]];
 
   function renderEvents() {
     var box = $("events");
@@ -336,6 +350,7 @@
         '<button type="button" class="box" data-ev="sigh">Sigh</button>' +
         '<button type="button" class="box" data-ev="hold" id="evHoldBtn"></button>' +
         '<button type="button" class="box" data-ev="swallow">Swallow</button>' +
+        '<button type="button" class="box" data-ev="obstruct">Obstructive apnoea</button>' +
         '<button type="button" class="box" data-ev="loose">Loose strap</button>';
       box.querySelectorAll("[data-ev]").forEach(function (b) {
         b.addEventListener("click", function () { if (stream) { stream.trigger(b.dataset.ev); if (state.paused) togglePause(); } });
@@ -347,7 +362,7 @@
       box.querySelectorAll("[data-tool]").forEach(function (b) {
         b.addEventListener("click", function () { state.tool = b.dataset.tool; syncEvents(); });
       });
-      $("evClear").addEventListener("click", function () { state.sighs = []; state.holds = []; state.swallows = []; state.looses = []; schedule(); });
+      $("evClear").addEventListener("click", function () { state.sighs = []; state.holds = []; state.swallows = []; state.looses = []; state.obstructions = []; schedule(); });
     }
     document.querySelectorAll("[data-view]").forEach(function (b) { b.classList.toggle("active", b.dataset.view === state.view); });
     $("pause").style.display = live() ? "" : "none";
@@ -364,10 +379,10 @@
       document.querySelectorAll("[data-speed]").forEach(function (b) { b.classList.toggle("active", Number(b.dataset.speed) === state.speed); });
       return;
     }
-    if (!mech() && state.tool === "swallow") state.tool = "sigh";
+    if (!mech() && (state.tool === "swallow" || state.tool === "obstruct")) state.tool = "sigh";
     document.querySelectorAll("[data-tool]").forEach(function (b) {
       b.classList.toggle("active", b.dataset.tool === state.tool);
-      b.disabled = b.dataset.tool === "swallow" && !mech();
+      b.disabled = (b.dataset.tool === "swallow" || b.dataset.tool === "obstruct") && !mech();
       if (b.dataset.tool === "hold") b.textContent = holdText();
     });
   }
@@ -375,9 +390,10 @@
   // Snapshot: place the chosen event at time t, or remove an event already there.
   function placeEvent(t) {
     t = Math.round(t * 10) / 10;
-    var saved = JSON.stringify([state.sighs, state.holds, state.swallows, state.looses]), d = state.duration_s, removed = false;
+    var saved = JSON.stringify([state.sighs, state.holds, state.swallows, state.looses, state.obstructions]), d = state.duration_s, removed = false;
     function drop(list, hit) { for (var i = 0; i < list.length; i++) if (hit(list[i])) { list.splice(i, 1); removed = true; return; } }
     drop(state.holds, function (h) { return t >= h[0] - 0.3 && t <= h[0] + h[1] + 0.3; });
+    if (!removed) drop(state.obstructions, function (h) { return t >= h[0] - 0.3 && t <= h[0] + h[1] + 0.3; });
     if (!removed) drop(state.looses, function (h) { return t >= h[0] - 0.3 && t <= h[0] + h[1] + 0.3; });
     if (!removed) drop(state.sighs, function (x) { return t >= x - 1 && t <= x + 4; });
     if (!removed) drop(state.swallows, function (x) { return Math.abs(t - x) <= 0.8; });
@@ -385,12 +401,13 @@
       if (state.tool === "sigh") state.sighs.push(t);
       else if (state.tool === "swallow") state.swallows.push(t);
       else if (state.tool === "hold") state.holds.push([t, Math.min(state.hold_len, r1(d - t - 0.5))]);
+      else if (state.tool === "obstruct") state.obstructions.push([t, Math.min(state.obstructive_duration_s, r1(d - t - 0.5))]);
       else state.looses.push([t, Math.min(3, r1(d - t))]);
     }
     try { S.simulate(simParams()); }
     catch (err) {
       var back = JSON.parse(saved);
-      state.sighs = back[0]; state.holds = back[1]; state.swallows = back[2]; state.looses = back[3];
+      state.sighs = back[0]; state.holds = back[1]; state.swallows = back[2]; state.looses = back[3]; state.obstructions = back[4];
       $("status").textContent = "That event doesn\u2019t fit there: " + err.message + ".";
       return;
     }
@@ -475,6 +492,7 @@
     return {
       sighs: state.sighs.filter(function (t) { return t < d; }).sort(byTime),
       swallows: state.swallows.filter(function (t) { return t < d; }).sort(byTime),
+      obstructions: state.obstructions.filter(function (h) { return h[0] < d - 1; }).map(function (h) { return [h[0], Math.min(h[1], r1(d - h[0] - 0.5))]; }).sort(byTime),
       holds: state.holds.filter(function (h) { return h[0] < d - 1; }).map(function (h) { return [h[0], Math.min(h[1], r1(d - h[0] - 0.5))]; }).sort(byTime),
       looses: state.looses.filter(function (h) { return h[0] < d - 0.2; }).map(function (h) { return [h[0], Math.min(h[1], r1(d - h[0]))]; }).sort(byTime)
     };
@@ -517,6 +535,7 @@
       S.MECH_KEYS.forEach(function (k) { p[k] = s[k]; });
       p.peak_pmus_cmh2o = s.effort_mode === "pmus" ? s.peak_pmus_cmh2o : null;
       p.swallow_times_s = ev.swallows;
+      p.obstructive_intervals_s = ev.obstructions;
     } else {
       p.inh_pause_s = s.inh_pause_s; p.exp_pause_s = s.exp_pause_s; p.swallow_times_s = [];
     }
@@ -543,7 +562,7 @@
       keys = keys.concat(S.MECH_KEYS);
     } else keys = keys.concat(["vt_l", "inh_pause_s", "exp_pause_s"]);
     keys = keys.concat(["vt_cv", "sigh_times_s", "sigh_scale", "hold_intervals_s", "hold_phase"]);
-    if (mech()) keys.push("swallow_times_s");
+    if (mech()) keys.push("swallow_times_s", "obstructive_intervals_s");
     keys = keys.concat(["belt_clip_quantile", "ac_highpass_hz", "loose_intervals_s", "noise_level",
       "heart_rate_bpm", "rsa_amp_bpm", "mayer_amp_bpm", "qrs_mod_depth",
       "mri_tr_s", "mri_shots_per_tr", "mri_pe_scale_mm_per_l", "mri_polarity",
@@ -677,6 +696,7 @@
     var spans = [];
     sim.sighWindows.forEach(function (w) { spans.push({ a: w[0], b: w[1], fill: "rgba(166,62,43,0.07)", label: "Sigh", color: ACCENT }); });
     sim.holdWindows.forEach(function (w) { spans.push({ a: w[0], b: w[1], fill: "rgba(32,91,144,0.09)", label: "Breath hold", color: BLUE }); });
+    (sim.obstructiveWindows || []).forEach(function (w) { spans.push({ a: w[0], b: w[1], fill: "rgba(32,91,144,0.14)", label: "Obstructive apnoea", color: BLUE }); });
     sim.swallowWindows.forEach(function (w) { spans.push({ a: w[0], b: w[1], fill: "rgba(21,33,43,0.10)", label: "Swallow", color: INK }); });
     if (beltShown) {
       sim.looseWindows.forEach(function (w) { spans.push({ a: w[0], b: w[1], fill: "rgba(21,33,43,0.07)", label: "Loose strap", color: INK }); });
@@ -1023,8 +1043,10 @@
   // ------------------------------------------------------------------
   // Wiring
   // ------------------------------------------------------------------
-  $("breathingSel").innerHTML = BREATHING.map(function (b) { return '<option value="' + b[0] + '">' + b[1] + '</option>'; }).join("") +
-    '<option value="custom" disabled>Custom settings</option>';
+  $("breathingSel").innerHTML = ["Rest and posture", "Airways and lungs", "Sleep"].map(function (g) {
+    return '<optgroup label="' + g + '">' + BREATHING.filter(function (b) { return b[2] === g; })
+      .map(function (b) { return '<option value="' + b[0] + '">' + b[1] + '</option>'; }).join("") + '</optgroup>';
+  }).join("") + '<option value="custom" disabled>Custom settings</option>';
   $("problemSel").innerHTML = '<option value="">None</option>' +
     PROBLEMS.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join("");
   $("breathingSel").addEventListener("change", function (e) { choosePreset(e.target.value); });

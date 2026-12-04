@@ -28,6 +28,12 @@ BASE = dict(
 CASES = [dict(BASE, model="mechanics", preset=name) for name in (
     "quiet_rest", "seated_rest", "mild_bronchoconstriction", "moderate_bronchoconstriction")]
 CASES.append(dict(BASE, model="analytic", swallow_times_s=[]))
+QUIET = dict(BASE, sigh_times_s=[], hold_intervals_s=[], swallow_times_s=[], loose_intervals_s=[])
+for name in ("slow_deep", "fast_stressed", "healthy_ageing", "restrictive_stiff", "air_trapping", "nrem_sleep", "rem_sleep"):
+    CASES.append(dict(QUIET, model="mechanics", preset=name, rate_bpm=None, vt_l=None, rsa_amp_bpm=None))
+CASES.append(dict(QUIET, model="mechanics", preset="cheyne_stokes", duration_s=110.0, rate_bpm=None, vt_l=None, rsa_amp_bpm=None))
+CASES.append(dict(QUIET, model="mechanics", preset="obstructive_apnoea", duration_s=90.0, rate_bpm=None, vt_l=None, rsa_amp_bpm=None))
+CASES.append(dict(QUIET, model="mechanics", preset="quiet_rest", obstructive_intervals_s=[[12.0, 10.0]]))
 CASES.append(dict(BASE, model="mechanics", preset="quiet_rest", peak_pmus_cmh2o=6.0, hold_phase="trough",
                   hold_intervals_s=[[18.0, 4.0]], rate_bpm=20.0, mri_tr_s=1.0))
 
@@ -42,7 +48,9 @@ PAIRS = {
 
 def to_python(case):
     kwargs = dict(case)
-    for key in ("hold_intervals_s", "loose_intervals_s"):
+    for key in ("hold_intervals_s", "loose_intervals_s", "obstructive_intervals_s"):
+        if key not in kwargs:
+            continue
         kwargs[key] = tuple(tuple(pair) for pair in kwargs[key])
     for key in ("sigh_times_s", "swallow_times_s"):
         kwargs[key] = tuple(kwargs[key])

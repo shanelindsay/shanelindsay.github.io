@@ -8,31 +8,43 @@
 (function (root) {
   "use strict";
 
+  // neuroresp _mechanics.py MECHANICS_PRESETS and PRESET_SHARED_DEFAULTS (commit 6ac3717).
+  var BASE = {
+    resistance_cmh2o_s_l: 4.0, rohrer_k2: 1.5, compliance_l_cmh2o: 0.10, exp_resistance_ratio: 1.0,
+    volume_resistance_slope: 0.0, braking_tau_s: 0.44, ventilation_heterogeneity: 0.0, rc_fraction: 0.40,
+    rc_ab_lag_s: -0.16, ar1_phi: 0.35, drift_amp_frac: 0.06, post_sigh_pause_s: 0.50, post_sigh_scale: 0.85,
+    periodic_cycle_s: 0.0, periodic_apnoea_frac: 0.25, obstructive_period_s: 0.0, obstructive_duration_s: 12.0
+  };
+  function preset(changes) { return Object.assign({}, BASE, changes); }
   var PRESETS = {
-    quiet_rest: {
-      resistance_cmh2o_s_l: 4.0, rohrer_k2: 1.5, compliance_l_cmh2o: 0.10,
-      exp_resistance_ratio: 1.0, volume_resistance_slope: 0.0,
-      braking_tau_s: 0.44, ventilation_heterogeneity: 0.0, rc_fraction: 0.40, rc_ab_lag_s: -0.16, ar1_phi: 0.35,
-      drift_amp_frac: 0.06, post_sigh_pause_s: 0.50, post_sigh_scale: 0.85
-    },
-    seated_rest: {
-      resistance_cmh2o_s_l: 4.0, rohrer_k2: 1.5, compliance_l_cmh2o: 0.10,
-      exp_resistance_ratio: 1.0, volume_resistance_slope: 0.0,
-      braking_tau_s: 0.44, ventilation_heterogeneity: 0.0, rc_fraction: 0.60, rc_ab_lag_s: 0.06, ar1_phi: 0.35,
-      drift_amp_frac: 0.06, post_sigh_pause_s: 0.50, post_sigh_scale: 0.85
-    },
-    mild_bronchoconstriction: {
-      resistance_cmh2o_s_l: 6.5, rohrer_k2: 2.0, compliance_l_cmh2o: 0.10,
-      exp_resistance_ratio: 1.35, volume_resistance_slope: 1.0,
-      braking_tau_s: 0.28, ventilation_heterogeneity: 0.35, rc_fraction: 0.48, rc_ab_lag_s: -0.22, ar1_phi: 0.35,
-      drift_amp_frac: 0.06, post_sigh_pause_s: 0.50, post_sigh_scale: 0.85
-    },
-    moderate_bronchoconstriction: {
-      resistance_cmh2o_s_l: 9.5, rohrer_k2: 2.5, compliance_l_cmh2o: 0.10,
-      exp_resistance_ratio: 1.45, volume_resistance_slope: 2.0,
-      braking_tau_s: 0.20, ventilation_heterogeneity: 0.60, rc_fraction: 0.55, rc_ab_lag_s: -0.28, ar1_phi: 0.35,
-      drift_amp_frac: 0.06, post_sigh_pause_s: 0.50, post_sigh_scale: 0.85
-    }
+    quiet_rest: preset({}),
+    seated_rest: preset({ rc_fraction: 0.60, rc_ab_lag_s: 0.06 }),
+    slow_deep: preset({ braking_tau_s: 0.65, rc_fraction: 0.35, rc_ab_lag_s: -0.18 }),
+    fast_stressed: preset({ braking_tau_s: 0.22, rc_fraction: 0.55, rc_ab_lag_s: 0.04 }),
+    healthy_ageing: preset({ compliance_l_cmh2o: 0.11, rc_fraction: 0.45, rc_ab_lag_s: -0.14 }),
+    mild_bronchoconstriction: preset({ resistance_cmh2o_s_l: 6.5, rohrer_k2: 2.0, exp_resistance_ratio: 1.35,
+      volume_resistance_slope: 1.0, braking_tau_s: 0.28, ventilation_heterogeneity: 0.35, rc_fraction: 0.48, rc_ab_lag_s: -0.22 }),
+    moderate_bronchoconstriction: preset({ resistance_cmh2o_s_l: 9.5, rohrer_k2: 2.5, exp_resistance_ratio: 1.45,
+      volume_resistance_slope: 2.0, braking_tau_s: 0.20, ventilation_heterogeneity: 0.60, rc_fraction: 0.55, rc_ab_lag_s: -0.28 }),
+    restrictive_stiff: preset({ resistance_cmh2o_s_l: 3.5, compliance_l_cmh2o: 0.042, braking_tau_s: 0.22, rc_fraction: 0.52, rc_ab_lag_s: -0.08 }),
+    air_trapping: preset({ resistance_cmh2o_s_l: 8.5, rohrer_k2: 2.5, compliance_l_cmh2o: 0.16, exp_resistance_ratio: 1.55,
+      volume_resistance_slope: 1.8, braking_tau_s: 0.18, ventilation_heterogeneity: 0.50, rc_fraction: 0.56, rc_ab_lag_s: -0.26 }),
+    nrem_sleep: preset({ resistance_cmh2o_s_l: 4.8, braking_tau_s: 0.48, ar1_phi: 0.55, drift_amp_frac: 0.02 }),
+    rem_sleep: preset({ resistance_cmh2o_s_l: 4.5, braking_tau_s: 0.30, rc_fraction: 0.28, rc_ab_lag_s: -0.24, ar1_phi: 0.15, drift_amp_frac: 0.08 }),
+    cheyne_stokes: preset({ braking_tau_s: 0.35, periodic_cycle_s: 48.0, periodic_apnoea_frac: 0.25, drift_amp_frac: 0.02 }),
+    obstructive_apnoea: preset({ resistance_cmh2o_s_l: 6.0, exp_resistance_ratio: 1.20, braking_tau_s: 0.32, rc_fraction: 0.42,
+      rc_ab_lag_s: -0.20, obstructive_period_s: 40.0, obstructive_duration_s: 12.0 })
+  };
+  // Defaults for rate, depth and heart-rate swing when the caller leaves them unset.
+  var SHARED_DEFAULTS = {
+    slow_deep: { rate_bpm: 6.0, rate_sd_bpm: 0.35, vt_l: 0.85, vt_cv: 0.05, rsa_amp_bpm: 11.0 },
+    fast_stressed: { rate_bpm: 22.0, rate_sd_bpm: 1.6, vt_l: 0.36, vt_cv: 0.10, rsa_amp_bpm: 4.0 },
+    healthy_ageing: { rate_bpm: 14.0, vt_l: 0.46, rsa_amp_bpm: 0.8, mayer_amp_bpm: 3.0 },
+    restrictive_stiff: { rate_bpm: 22.0, rate_sd_bpm: 0.8, vt_l: 0.32, vt_cv: 0.06 },
+    nrem_sleep: { rate_bpm: 12.0, rate_sd_bpm: 0.25, vt_l: 0.46, vt_cv: 0.03, rsa_amp_bpm: 5.5 },
+    rem_sleep: { rate_bpm: 16.0, rate_sd_bpm: 2.8, vt_l: 0.38, vt_cv: 0.24, rsa_amp_bpm: 4.5 },
+    cheyne_stokes: { rate_bpm: 15.0, rate_sd_bpm: 0.4, vt_l: 0.48, vt_cv: 0.04, rsa_amp_bpm: 3.5 },
+    obstructive_apnoea: { rate_bpm: 14.0, rate_sd_bpm: 0.6, vt_l: 0.48, vt_cv: 0.06, rsa_amp_bpm: 4.0 }
   };
   var MECH_KEYS = Object.keys(PRESETS.quiet_rest);
 
@@ -150,17 +162,21 @@
     return 0.5 * pmax * (1 + Math.cos(Math.PI * s / tb));
   }
 
-  function splitChestWall(volume, flow, fs, rcf, lag) {
-    var n = volume.length, rc = new Float64Array(n), ab = new Float64Array(n), i;
-    if (lag === 0) {
+  function splitChestWall(volume, flow, fs, rcf, lag, pmus, closed) {
+    var n = volume.length, rc = new Float64Array(n), ab = new Float64Array(n), i, paradox = false;
+    if (pmus && closed) for (i = 0; i < n; i++) if (closed[i] && pmus[i] > 0) { paradox = true; break; }
+    if (lag === 0 && !paradox) {
       for (i = 0; i < n; i++) { rc[i] = rcf * volume[i]; ab[i] = (1 - rcf) * volume[i]; }
       return [rc, ab];
     }
-    var gain = rcf * (1 - rcf) * lag, tau = Math.max(0.06, 0.5 * Math.abs(lag));
+    var gain = rcf * (1 - rcf) * lag, tau = lag !== 0 ? Math.max(0.06, 0.5 * Math.abs(lag)) : 0.06;
     var alpha = Math.exp(-(1 / fs) / tau), u = 0;
     rc[0] = rcf * volume[0]; ab[0] = (1 - rcf) * volume[0];
     for (i = 1; i < n; i++) {
-      u = alpha * u + (1 - alpha) * gain * 0.5 * (flow[i - 1] + flow[i]);
+      var target = gain * 0.5 * (flow[i - 1] + flow[i]);
+      // An inspiratory effort against a closed airway pulls the ribcage in and pushes the abdomen out.
+      if (paradox && closed[i] && pmus[i] > 0) target -= 0.020 * pmus[i];
+      u = alpha * u + (1 - alpha) * target;
       rc[i] = rcf * volume[i] + u;
       ab[i] = (1 - rcf) * volume[i] - u;
     }
@@ -237,7 +253,7 @@
     } else { flowFast = uf[0]; flowSlow = uf[1]; }
     var invC = 1 / prm.compliance_l_cmh2o;
     for (var k = 0; k < n; k++) alv[k] = vol[k] * invC - pmus[k];
-    var split = splitChestWall(vol, flow, fs, prm.rc_fraction, prm.rc_ab_lag_s);
+    var split = splitChestWall(vol, flow, fs, prm.rc_fraction, prm.rc_ab_lag_s, pmus, closed);
     return { pmus: pmus, flow: flow, flowFast: flowFast, flowSlow: flowSlow, volume: vol, alveolar: alv, rc: split[0], ab: split[1] };
   }
 
@@ -334,7 +350,7 @@
     return records;
   }
 
-  function mechanicsCore(p, n, holds, sighs, swallows, rng) {
+  function mechanicsCore(p, n, holds, sighs, swallows, obstructive, rng) {
     var fs = p.fs, duty = p.duty_cycle, basePmax;
     if (p.peak_pmus_cmh2o === null || p.peak_pmus_cmh2o === undefined) basePmax = calibratePeak(p.vt_l, 60 / p.rate_bpm, duty, p);
     else basePmax = p.peak_pmus_cmh2o;
@@ -346,6 +362,10 @@
     var innov = Math.sqrt(Math.max(0, 1 - p.ar1_phi * p.ar1_phi));
     var zRate = rng.normal(), zAmp = rng.normal(), dRate = rng.normal(), dAmp = rng.normal();
     var prevStart = 0, prevSigh = false, postPause = pyRound(p.post_sigh_pause_s * fs), idx;
+    // Obstructive apnoeas: explicit windows, or a repeating schedule snapped to breath onsets.
+    var occ = obstructive.map(function (w) { return w.slice(); }), arousal = 0;
+    var nextOcc = !occ.length && p.obstructive_period_s > 0 && p.obstructive_duration_s > 0 ? 0.35 * p.obstructive_period_s : null;
+    var occLen = pyRound(p.obstructive_duration_s * fs);
     while (start < n) {
       if (start > 0) {
         zRate = p.ar1_phi * zRate + innov * rng.normal();
@@ -392,6 +412,11 @@
         }
       }
       var end = holdStart !== null ? holdEnd + te : start + ti + te, sigh = false;
+      if (nextOcc !== null && start / fs >= nextOcc && start / fs < p.duration_s - 2) {
+        var hiOcc = Math.min(n, start + occLen);
+        if (hiOcc > start + 2) occ.push([start, hiOcc]);
+        nextOcc = start / fs + p.obstructive_period_s;
+      }
       for (var q = 0; q < sighs.length; q++) if (sighs[q] >= start / fs && sighs[q] < end / fs) sigh = true;
       if (sigh) {
         if (holdStart === null && postPause > 0) {
@@ -402,7 +427,18 @@
         sighWindows.push([start / fs, Math.min(end / fs, p.duration_s)]);
       }
       var recovery = prevSigh && !sigh ? p.post_sigh_scale : 1;
-      var pmax = basePmax * ampDrift * Math.exp(-0.5 * sigma * sigma + sigma * zAmp) * (sigh ? p.sigh_scale : recovery);
+      var scale = ampDrift * Math.exp(-0.5 * sigma * sigma + sigma * zAmp) * (sigh ? p.sigh_scale : recovery);
+      // Cheyne-Stokes: prescribed waxing and waning drive with a central apnoea in each cycle.
+      if (p.periodic_cycle_s > 0) {
+        var phi = (((start + 0.5 * period) / fs) % p.periodic_cycle_s) / p.periodic_cycle_s, active = Math.max(0.05, 1 - p.periodic_apnoea_frac);
+        scale = phi >= active ? 0 : scale * 1.60 * Math.sin(Math.PI * phi / active);
+      }
+      // Effort escalates through an obstructive apnoea, then two arousal breaths.
+      var mid = Math.min(n, start + Math.floor(ti / 2)), inOcc = null;
+      for (var w = 0; w < occ.length; w++) if (occ[w][0] <= mid && mid < occ[w][1]) { inOcc = occ[w]; break; }
+      if (inOcc) { scale *= 1.15 + 0.85 * (mid - inOcc[0]) / Math.max(1, inOcc[1] - inOcc[0]); arousal = 2; }
+      else if (arousal > 0) { scale *= arousal === 2 ? 1.65 : 1.30; arousal--; }
+      var pmax = basePmax * scale;
       if (holdStart !== null) {
         for (idx = start; idx < Math.min(holdStart, n + 1); idx++) pmus[idx] = pmax * inspiratoryShape((idx - start) / ti);
         for (idx = holdStart; idx < Math.min(holdEnd, n + 1); idx++) closed[idx] = 1;
@@ -417,15 +453,17 @@
     var swLen = Math.max(1, pyRound(0.6 * fs)), swallowWindows = [];
     swallows.forEach(function (t) {
       var lo = pyRound(t * fs), hi = Math.min(n + 1, lo + swLen);
-      for (idx = lo; idx < hi; idx++) closed[idx] = 1;
+      for (idx = lo; idx < hi; idx++) { closed[idx] = 1; pmus[idx] = 0; }
       swallowWindows.push([lo / fs, hi / fs]);
     });
+    occ.forEach(function (wnd) { for (idx = wnd[0]; idx < Math.min(wnd[1], n + 1); idx++) closed[idx] = 1; });
     var out = solveLung(pmus, closed, fs, p, v0);
     out.truth = extractMechanicsTruth(out.flow, out.volume, out.rc, out.ab, meta, fs, p.duration_s);
     out.closed = closed;
     out.sighWindows = sighWindows;
     out.swallowWindows = swallowWindows;
     out.basePmax = basePmax;
+    out.obstructiveWindows = occ.map(function (wnd) { return [wnd[0] / fs, Math.min(wnd[1], n) / fs]; });
     return out;
   }
 
@@ -762,16 +800,19 @@
 
   function simulate(input) {
     var p = Object.assign({
-      duration_s: 180, fs: 100, rate_bpm: 14, rate_sd_bpm: 1, duty_cycle: 0.40, inh_pause_s: 0.15,
-      exp_pause_s: 0.40, vt_l: 0.50, vt_cv: 0.08, sigh_times_s: [], sigh_scale: 2.2, hold_intervals_s: [],
+      duration_s: 180, fs: 100, rate_bpm: null, rate_sd_bpm: null, duty_cycle: 0.40, inh_pause_s: 0.15,
+      exp_pause_s: 0.40, vt_l: null, vt_cv: null, sigh_times_s: [], sigh_scale: 2.2, hold_intervals_s: [],
       hold_phase: "trough", ac_highpass_hz: 0.05, belt_clip_quantile: null, loose_intervals_s: [],
       mri_tr_s: 1.5, mri_shots_per_tr: 8, mri_pe_scale_mm_per_l: 1.2, mri_polarity: 1, ecg_fs: 500,
-      heart_rate_bpm: 68, rsa_amp_bpm: 6, qrs_mod_depth: 0.20, noise_level: 0.01, seed: 0,
+      heart_rate_bpm: 68, rsa_amp_bpm: null, qrs_mod_depth: 0.20, obstructive_intervals_s: [], noise_level: 0.01, seed: 0,
       model: null, preset: null, peak_pmus_cmh2o: null, mayer_amp_bpm: null, swallow_times_s: [],
       capno_delay_s: 2.0, dead_space_l: 0.15, thermistor_tau_s: 0.70
     }, input);
     if (!p.model) p.model = p.preset ? "mechanics" : "analytic";
-    if (p.mayer_amp_bpm === null || p.mayer_amp_bpm === undefined) p.mayer_amp_bpm = p.model === "mechanics" ? 2.5 : 0;
+    var shared = p.model === "mechanics" && p.preset ? SHARED_DEFAULTS[p.preset] || {} : {};
+    [["rate_bpm", 14], ["rate_sd_bpm", 1], ["vt_l", 0.5], ["vt_cv", 0.08], ["rsa_amp_bpm", 6], ["mayer_amp_bpm", p.model === "mechanics" ? 2.5 : 0]].forEach(function (d) {
+      if (p[d[0]] === null || p[d[0]] === undefined) p[d[0]] = shared[d[0]] !== undefined ? shared[d[0]] : d[1];
+    });
     if (!(p.duty_cycle > 0 && p.duty_cycle < 1)) throw new Error("Expected 0 < duty_cycle < 1");
     if (p.rsa_amp_bpm >= p.heart_rate_bpm) throw new Error("RSA amplitude must be below heart rate");
     if (p.model === "mechanics") Object.assign(p, resolveMechanics(p));
@@ -784,7 +825,9 @@
     });
     var rng = makeRng(p.seed), core, beltSource;
     if (p.model === "mechanics") {
-      core = mechanicsCore(p, n, holds, p.sigh_times_s, p.swallow_times_s, rng);
+      if (!(p.periodic_apnoea_frac >= 0 && p.periodic_apnoea_frac < 0.9)) throw new Error("periodic_apnoea_frac must lie in [0, 0.9)");
+      core = mechanicsCore(p, n, holds, p.sigh_times_s, p.swallow_times_s,
+        windows(p.obstructive_intervals_s || [], p.duration_s, fs, "obstructive_intervals_s"), rng);
       beltSource = new Float64Array(n);
       for (i = 0; i < n; i++) beltSource[i] = core.ab[i] / (1 - p.rc_fraction);
     } else {
@@ -801,7 +844,7 @@
       pmus: core.pmus ? core.pmus.subarray(0, n) : null,
       rc: core.rc.subarray(0, n), ab: core.ab.subarray(0, n), beltSource: beltSource,
       truth: core.truth || null, records: core.records || null,
-      sighWindows: core.sighWindows, swallowWindows: core.swallowWindows,
+      sighWindows: core.sighWindows, swallowWindows: core.swallowWindows, obstructiveWindows: core.obstructiveWindows || [],
       holdWindows: holds.map(function (h) { return [h[0] / fs, h[1] / fs]; }),
       basePmax: core.basePmax || null,
       pressure: sens.pressure, belt: sens.belt, clipped: sens.clipped, rail: sens.rail,
@@ -838,7 +881,7 @@
   }
 
   var api = {
-    PRESETS: PRESETS, MECH_KEYS: MECH_KEYS, simulate: simulate, breathSummary: breathSummary, median: median,
+    PRESETS: PRESETS, SHARED_DEFAULTS: SHARED_DEFAULTS, MECH_KEYS: MECH_KEYS, simulate: simulate, breathSummary: breathSummary, median: median,
     // Shared equations for the live, sample-by-sample engine in stream.js.
     _internal: {
       pyRound: pyRound, makeRng: makeRng, clip: clip, quantile: quantile, median: median, gauss: gauss,
