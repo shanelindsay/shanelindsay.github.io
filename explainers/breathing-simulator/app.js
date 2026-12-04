@@ -14,7 +14,7 @@
 
   var state = Object.assign({
     mode: "simple", model: "mechanics", preset: "quiet_rest", activePreset: "quiet_rest",
-    narrowing: 0, narrowingPos: 0, effort_mode: "vt", peak_pmus_cmh2o: 6,
+    asthma: false, narrowing: 0, narrowingPos: 0, effort_mode: "vt", peak_pmus_cmh2o: 6,
     duration_s: 30, fs: 100, seed: 1,
     rate_bpm: 14, rate_sd_bpm: 1, duty_cycle: 0.4, inh_pause_s: 0.15, exp_pause_s: 0.4, vt_l: 0.5, vt_cv: 0.08,
     sigh: true, sigh_scale: 2.2, hold: false, hold_len: 6, hold_phase: "peak", swallow: false, loose: false,
@@ -46,6 +46,8 @@
   ];
 
   function lagText(v) { return fix(v, 2) + " s" + (v < 0 ? ", abdomen first" : v > 0 ? ", chest first" : ""); }
+  function ratioText(v) { return "\u00d7" + fix(v, 2); }
+  function asthmaDetail() { return mech() && state.asthma && state.mode === "simple"; }
 
   var CONTROLS = [
     { k: "rate_bpm", g: "breathing", simple: true, label: "Breathing rate", min: 6, max: 30, step: 0.5, fmt: function (v) { return fix(v, 1) + " /min"; } },
@@ -56,7 +58,13 @@
     { k: "resistance_cmh2o_s_l", g: "breathing", simple: true, mechOnly: true, airway: true, label: "Airway resistance", min: 1, max: 20, step: 0.1, fmt: function (v) { return fix(v, 1) + " cmH\u2082O\u00b7s/L"; } },
     { k: "rc_ab_lag_s", g: "breathing", simple: true, label: "Chest\u2013abdomen timing", min: -0.5, max: 0.5, step: 0.01, fmt: lagText },
 
-    { k: "narrowing", g: "asthma", simple: true, mechOnly: true, kind: "narrowing", label: "Airway narrowing", min: 0, max: 1, step: 0.01, param: "sets the airway settings in Airways and lungs" },
+    { k: "asthma", g: "asthma", simple: true, mechOnly: true, kind: "check", label: "Asthma: narrowed airways", param: "sets the airway settings below" },
+    { k: "narrowing", g: "asthma", simple: true, mechOnly: true, kind: "narrowing", label: "How narrow the airways are", min: 0, max: 1, step: 0.01,
+      param: "halfway matches the mild preset, the far end the moderate preset", show: function () { return state.asthma; } },
+    { k: "exp_resistance_ratio", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Extra resistance when breathing out", min: 1, max: 2.5, step: 0.05, fmt: ratioText, show: asthmaDetail },
+    { k: "volume_resistance_slope", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Narrowing late in breathing out", min: 0, max: 4, step: 0.05, fmt: function (v) { return fix(v, 2); }, show: asthmaDetail },
+    { k: "glottic_braking", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Throat braking early in breathing out", min: 0, max: 10, step: 0.1, fmt: function (v) { return fix(v, 1); }, show: asthmaDetail },
+    { k: "compliance_l_cmh2o", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Lung and chest stretchiness (compliance)", min: 0.03, max: 0.2, step: 0.002, fmt: function (v) { return fix(v, 3) + " L/cmH\u2082O"; }, show: asthmaDetail },
 
     { k: "belt_clip", g: "recording", simple: true, label: "Belt clipping level", min: 0.8, max: 1, step: 0.01, param: "belt_clip_quantile",
       fmt: function (v) { return v >= 0.999 ? "off" : "top " + Math.round((1 - v) * 100) + "% clipped"; } },
@@ -117,7 +125,10 @@
   }
 
   function setValue(c, v) {
-    if (c.kind === "narrowing") {
+    if (c.k === "asthma") {
+      var n = v ? (state.narrowing > 0 ? state.narrowing : 0.5) : 0;
+      state.asthma = v; state.narrowing = n; state.narrowingPos = n; applyNarrowing(n); state.activePreset = null;
+    } else if (c.kind === "narrowing") {
       state.narrowing = v; state.narrowingPos = v; applyNarrowing(v); state.activePreset = null;
     } else {
       state[c.k] = v;
@@ -132,6 +143,7 @@
     state.model = "mechanics"; state.preset = name; state.activePreset = name;
     Object.assign(state, S.PRESETS[name]);
     state.narrowing = PRESET_NARROWING[name]; state.narrowingPos = state.narrowing;
+    state.asthma = state.narrowing > 0;
     renderControls(); renderStripList(); schedule();
   }
 
@@ -229,9 +241,11 @@
       }
     });
     var note = $("asthmaNote");
-    if (note) note.textContent = mech()
-      ? "Narrowing raises airway resistance, most of all when breathing out. Halfway matches the mild preset; the far end matches the moderate preset."
-      : "Asthma settings need the lung model. Switch the breathing engine in Advanced.";
+    if (note) note.textContent = !mech()
+      ? "Asthma settings need the lung model. Switch the breathing engine in Advanced."
+      : state.asthma
+        ? "Narrowed airways resist flow, most of all when breathing out. Watch breathing out slow down, the flow\u2013volume loop move right and the numbers below change."
+        : "Tick to narrow the airways, as in asthma, and show the settings that change.";
     document.querySelectorAll("[data-preset]").forEach(function (b) { b.classList.toggle("active", b.dataset.preset === state.activePreset && mech()); });
     $("evSigh").checked = state.sigh;
     $("evHold").checked = state.hold;

@@ -33,7 +33,8 @@
   .linkbtn.active { color: var(--ink); text-decoration: none; font-weight: 600; cursor: default; }
   .tool { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 0 30px; margin-top: 14px; }
   aside.controls { font-size: 14px; border-right: 1px solid var(--line); padding-right: 22px; }
-  .mode { margin: 2px 0 12px; font-size: 15px; }
+  .mode { margin: 14px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 15px; }
+  .group.first { border-top: 0; padding-top: 0; }
   .group { border-top: 1px solid var(--line); padding: 10px 0 4px; }
   .group h3, .group summary { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 18px; line-height: 1.3; margin: 0 0 4px; }
   details.group summary { cursor: pointer; list-style: none; }
@@ -105,14 +106,14 @@
 
 <div class="tool">
   <aside class="controls" aria-label="Simulator settings">
-    <div class="mode">Controls: <button type="button" class="linkbtn" data-mode="simple">Simple</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-mode="advanced">Advanced</button></div>
-    <div id="controlGroups"></div>
-    <section class="group">
-      <h3>Recordings</h3>
-      <p class="note">Tick the recordings to show. The arrows change their order.</p>
+    <section class="group first">
+      <h3>Recordings shown</h3>
+      <p class="note">Tick the recordings you want and use the arrows to change their order. The fewer you show, the taller each one gets.</p>
       <ul class="strips" id="stripList"></ul>
       <label><input type="checkbox" id="overlay"> Show the true breathing behind each recording</label>
     </section>
+    <div class="mode">Settings: <button type="button" class="linkbtn" data-mode="simple">Simple</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-mode="advanced">Advanced</button></div>
+    <div id="controlGroups"></div>
     <div class="copy">
       <button type="button" class="box" id="copyPy">Copy Python call</button> <span class="small" id="copyStatus" role="status"></span>
       <details><summary>Show the call</summary><pre id="pyCode"></pre></details>
