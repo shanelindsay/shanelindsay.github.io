@@ -38,9 +38,9 @@
     this.host.innerHTML =
       '<div class="anat-stage">' +
         '<canvas class="anat-gl" aria-label="Interactive 3D half-cutaway lungs, bronchial tree, ribcage, diaphragm, and beating heart. Drag to rotate, scroll to zoom, double-click to reset view."></canvas>' +
-        '<svg class="anat-svg" role="img" aria-label="2D breathing model" hidden></svg>' +
-        '<div class="anat-hint small">Drag to rotate &middot; Scroll to zoom &middot; Double-click to reset</div>' +
+        '<svg class="anat-svg" role="img" aria-label="2D breathing model" style="display:none"></svg>' +
       '</div>' +
+      '<div class="anat-hint small">Drag to rotate &middot; Scroll to zoom &middot; Double-click to reset</div>' +
       '<div class="anat-caption small" aria-live="polite"></div>';
     this.stage = this.host.querySelector(".anat-stage");
     this.canvas = this.host.querySelector(".anat-gl");
@@ -73,9 +73,9 @@
 
   P._syncModeUI = function () {
     var is3d = this.mode === "3d";
-    this.canvas.hidden = !is3d;
-    this.svg.hidden = is3d;
-    this.hint.hidden = !is3d;
+    this.canvas.style.display = is3d ? "block" : "none";
+    this.svg.style.display = is3d ? "none" : "block";
+    this.hint.style.display = is3d ? "block" : "none";
   };
 
   // ------------------------------------------------------------------
