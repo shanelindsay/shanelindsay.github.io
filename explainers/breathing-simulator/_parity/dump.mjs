@@ -8,7 +8,8 @@ import { dirname, join } from "node:path";
 const here = dirname(fileURLToPath(import.meta.url));
 const BreathSim = createRequire(import.meta.url)(join(here, "..", "sim.js"));
 const cases = JSON.parse(readFileSync(0, "utf8"));
-const keys = ["flow", "volume", "pressure", "belt", "mriVol", "mriSub", "ecg", "pmus", "rc", "ab", "ppg"];
+const keys = ["flow", "volume", "pressure", "belt", "mriVol", "mriSub", "ecg", "pmus", "rc", "ab", "ppg",
+  "capno", "therm", "imped", "megAp", "megPitch", "bold"];
 const out = cases.map((c) => {
   const sim = BreathSim.simulate(c);
   const row = { rail: sim.rail, breaths: sim.truth ? sim.truth.length : sim.records.length };

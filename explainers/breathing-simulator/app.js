@@ -1,11 +1,12 @@
-/* Interface for the breathing simulator page. Engine: sim.js (port of neuroresp). */
+/* Interface for the breathing simulator page. Engines: sim.js (port of neuroresp) for the
+   snapshot view and stream.js (the same equations run sample by sample) for the live view. */
 (function () {
   "use strict";
-  var S = window.BreathSim;
+  var S = window.BreathSim, Live = window.BreathLive;
   var INK = "#15212b", MUTED = "#5d605e", ACCENT = "#a63e2b", BLUE = "#205b90", LINE = "#d3d0c7", GRID = "#e6e1d5";
   var SANS = '"IBM Plex Sans", Helvetica, Arial, sans-serif';
   var AIRWAY = ["resistance_cmh2o_s_l", "rohrer_k2", "compliance_l_cmh2o", "exp_resistance_ratio",
-    "volume_resistance_slope", "glottic_braking", "braking_tau_s"];
+    "volume_resistance_slope", "braking_tau_s", "ventilation_heterogeneity"];
   var PRESET_NARROWING = { quiet_rest: 0, seated_rest: 0, mild_bronchoconstriction: 0.5, moderate_bronchoconstriction: 1 };
 
   function $(id) { return document.getElementById(id); }
@@ -13,6 +14,7 @@
   function fix(x, d) { return Number(x).toFixed(d); }
 
   var state = Object.assign({
+    view: "live", paused: false,
     mode: "simple", model: "mechanics", preset: "quiet_rest", activePreset: "quiet_rest",
     asthma: false, narrowing: 0, narrowingPos: 0, effort_mode: "vt", peak_pmus_cmh2o: 6,
     duration_s: 30, fs: 100, seed: 1,
@@ -26,7 +28,9 @@
     shown: { flow: true, pressure: true, bands: true, bandsum: false, belt: true, ecg: true, ppg: true, effort: false, mri: false }
   }, S.PRESETS.quiet_rest);
 
-  function mech() { return state.model === "mechanics"; }
+  // The live view always runs the lung model; the simple waveform exists only as a snapshot.
+  function live() { return state.view === "live"; }
+  function mech() { return live() || state.model === "mechanics"; }
 
   // ------------------------------------------------------------------
   // Control definitions. Every control edits the one shared state.
@@ -63,13 +67,12 @@
       param: "halfway matches the mild preset, the far end the moderate preset", show: function () { return state.asthma; } },
     { k: "exp_resistance_ratio", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Extra resistance when breathing out", min: 1, max: 2.5, step: 0.05, fmt: ratioText, show: asthmaDetail },
     { k: "volume_resistance_slope", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Narrowing late in breathing out", min: 0, max: 4, step: 0.05, fmt: function (v) { return fix(v, 2); }, show: asthmaDetail },
-    { k: "glottic_braking", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Throat braking early in breathing out", min: 0, max: 10, step: 0.1, fmt: function (v) { return fix(v, 1); }, show: asthmaDetail },
     { k: "compliance_l_cmh2o", g: "asthma", simple: true, mechOnly: true, airway: true, label: "Lung and chest stretchiness (compliance)", min: 0.03, max: 0.2, step: 0.002, fmt: function (v) { return fix(v, 3) + " L/cmH\u2082O"; }, show: asthmaDetail },
 
     { k: "belt_clip", g: "recording", simple: true, label: "Belt clipping level", min: 0.8, max: 1, step: 0.01, param: "belt_clip_quantile",
       fmt: function (v) { return v >= 0.999 ? "off" : "top " + Math.round((1 - v) * 100) + "% clipped"; } },
     { k: "ac_highpass_hz", g: "recording", simple: true, label: "Belt drift back to baseline", min: 0, max: 0.3, step: 0.005, fmt: function (v) { return v === 0 ? "off" : fix(v, 3) + " Hz"; } },
-    { k: "loose", g: "recording", simple: true, kind: "check", label: "Loose belt strap for a few seconds", param: "loose_intervals_s" },
+    { k: "loose", g: "recording", simple: true, kind: "check", label: "Loose belt strap for a few seconds", param: "loose_intervals_s", show: function () { return !live(); } },
     { k: "noise_level", g: "recording", label: "Sensor noise", min: 0, max: 0.05, step: 0.001, fmt: function (v) { return fix(v, 3); } },
     { k: "fs", g: "recording", label: "Sampling rate", min: 50, max: 200, step: 10, fmt: function (v) { return v + " Hz"; } },
 
@@ -84,7 +87,6 @@
     { k: "compliance_l_cmh2o", g: "lungs", mechOnly: true, airway: true, label: "Lung and chest stretchiness (compliance)", min: 0.03, max: 0.2, step: 0.002, fmt: function (v) { return fix(v, 3) + " L/cmH\u2082O"; } },
     { k: "exp_resistance_ratio", g: "lungs", mechOnly: true, airway: true, label: "Extra resistance when breathing out", min: 1, max: 2.5, step: 0.05, fmt: function (v) { return "\u00d7" + fix(v, 2); } },
     { k: "volume_resistance_slope", g: "lungs", mechOnly: true, airway: true, label: "Narrowing late in breathing out", min: 0, max: 4, step: 0.05, fmt: function (v) { return fix(v, 2); } },
-    { k: "glottic_braking", g: "lungs", mechOnly: true, airway: true, label: "Throat braking early in breathing out", min: 0, max: 10, step: 0.1, fmt: function (v) { return fix(v, 1); } },
 
     { k: "rc_fraction", g: "chest", label: "Chest share of each breath", min: 0.2, max: 0.8, step: 0.01, fmt: function (v) { return Math.round(v * 100) + "%"; } },
 
@@ -98,7 +100,7 @@
     { k: "post_sigh_pause_s", g: "events", mechOnly: true, label: "Extra pause after a sigh", min: 0, max: 2, step: 0.05, fmt: function (v) { return fix(v, 2) + " s"; } },
     { k: "post_sigh_scale", g: "events", mechOnly: true, label: "Depth of the breath after a sigh", min: 0.5, max: 1, step: 0.01, fmt: function (v) { return "\u00d7" + fix(v, 2); } },
     { k: "hold_len", g: "events", label: "Breath hold length", min: 2, max: 10, step: 0.5, param: "hold_intervals_s",
-      fmt: function (v) { var used = eventTimes().holdLen; return fix(v, 1) + " s" + (used < v ? " (" + fix(used, 1) + " s fits)" : ""); } },
+      fmt: function (v) { var used = live() ? v : eventTimes().holdLen; return fix(v, 1) + " s" + (used < v ? " (" + fix(used, 1) + " s fits)" : ""); } },
     { k: "hold_phase", g: "events", kind: "radio", label: "Hold the breath", options: [["peak", "after breathing in"], ["trough", "after breathing out"]] },
 
     { k: "heart_rate_bpm", g: "heart", label: "Heart rate", min: 45, max: 110, step: 1, fmt: function (v) { return v + " /min"; } },
@@ -111,7 +113,7 @@
     { k: "mri_pe_scale_mm_per_l", g: "mri", label: "Head shift per litre of air", min: 0.2, max: 3, step: 0.05, fmt: function (v) { return fix(v, 2) + " mm/L"; } },
     { k: "mri_polarity", g: "mri", kind: "radio", label: "Sign of the shift", options: [[1, "positive"], [-1, "negative"]] },
 
-    { k: "model", g: "run", kind: "radio", label: "Breathing engine", options: [["mechanics", "lung model"], ["analytic", "simple waveform"]] },
+    { k: "model", g: "run", kind: "radio", label: "Breathing engine", options: [["mechanics", "lung model"], ["analytic", "simple waveform"]], show: function () { return !live(); } },
     { k: "duration_s", g: "run", label: "Length shown", min: 15, max: 90, step: 5, fmt: function (v) { return v + " s"; } }
   ];
 
@@ -247,16 +249,73 @@
         ? "Narrowed airways resist flow, most of all when breathing out. Watch breathing out slow down, the flow\u2013volume loop move right and the numbers below change."
         : "Tick to narrow the airways, as in asthma, and show the settings that change.";
     document.querySelectorAll("[data-preset]").forEach(function (b) { b.classList.toggle("active", b.dataset.preset === state.activePreset && mech()); });
-    $("evSigh").checked = state.sigh;
-    $("evHold").checked = state.hold;
-    var holdUsed = eventTimes().holdLen;
-    $("evHoldLabel").textContent = fix(holdUsed, holdUsed % 1 ? 1 : 0) + " s breath hold";
-    $("evSwallow").checked = state.swallow && mech();
-    $("evSwallow").disabled = !mech();
+    syncEvents();
     $("overlay").checked = state.overlay;
   }
 
   function refresh() { syncControls(); schedule(); }
+
+  // ------------------------------------------------------------------
+  // View switch and event controls. In the snapshot each event sits at a fixed time;
+  // in the live view the buttons add the event to the next breath.
+  // ------------------------------------------------------------------
+  function holdText() {
+    var h = live() ? state.hold_len : eventTimes().holdLen;
+    return fix(h, h % 1 ? 1 : 0) + " s breath hold";
+  }
+
+  function renderEvents() {
+    var box = $("events");
+    if (live()) {
+      box.innerHTML = '<span class="lbl">Add now:</span>' +
+        '<button type="button" class="box" data-ev="sigh">Sigh</button>' +
+        '<button type="button" class="box" data-ev="hold" id="evHoldBtn"></button>' +
+        '<button type="button" class="box" data-ev="swallow">Swallow</button>' +
+        '<button type="button" class="box" data-ev="loose">Loose strap</button>';
+      box.querySelectorAll("[data-ev]").forEach(function (b) {
+        b.addEventListener("click", function () { if (stream) { stream.trigger(b.dataset.ev); if (state.paused) togglePause(); } });
+      });
+    } else {
+      box.innerHTML = '<span class="lbl">Add:</span><label><input type="checkbox" id="evSigh"> Sigh</label>' +
+        '<label><input type="checkbox" id="evHold"> <span id="evHoldLabel"></span></label>' +
+        '<label><input type="checkbox" id="evSwallow"> Swallow</label>';
+      $("evSigh").addEventListener("change", function (e) { state.sigh = e.target.checked; schedule(); });
+      $("evHold").addEventListener("change", function (e) { state.hold = e.target.checked; schedule(); });
+      $("evSwallow").addEventListener("change", function (e) { state.swallow = e.target.checked; schedule(); });
+    }
+    document.querySelectorAll("[data-view]").forEach(function (b) { b.classList.toggle("active", b.dataset.view === state.view); });
+    $("pause").style.display = live() ? "" : "none";
+    syncEvents();
+  }
+
+  function syncEvents() {
+    if (live()) {
+      var hb = $("evHoldBtn");
+      if (hb) hb.textContent = holdText();
+      $("pause").textContent = state.paused ? "Resume" : "Pause";
+      return;
+    }
+    if (!$("evSigh")) return;
+    $("evSigh").checked = state.sigh;
+    $("evHold").checked = state.hold;
+    $("evHoldLabel").textContent = holdText();
+    $("evSwallow").checked = state.swallow && mech();
+    $("evSwallow").disabled = !mech();
+  }
+
+  function setView(v) {
+    if (v === state.view) return;
+    state.view = v;
+    liveRanges = {};
+    if (live()) startLive(); else stopLive();
+    renderEvents(); renderControls(); renderStripList(); schedule();
+  }
+
+  function togglePause() {
+    state.paused = !state.paused;
+    lastTs = null;
+    syncEvents();
+  }
 
   // ------------------------------------------------------------------
   // Recordings list
@@ -316,6 +375,23 @@
     };
   }
 
+  // Settings for the live engine: the lung model with every current setting, and no
+  // scheduled events (those are added with the buttons).
+  function liveParams() {
+    var s = state, p = {
+      model: "mechanics", preset: s.preset || "quiet_rest", fs: s.fs, seed: s.seed,
+      rate_bpm: s.rate_bpm, rate_sd_bpm: s.rate_sd_bpm, duty_cycle: s.duty_cycle, vt_l: s.vt_l, vt_cv: s.vt_cv,
+      sigh_scale: s.sigh_scale, hold_len: s.hold_len, hold_phase: s.hold_phase,
+      ac_highpass_hz: s.ac_highpass_hz, belt_clip_quantile: s.belt_clip >= 0.999 ? null : s.belt_clip,
+      mri_tr_s: s.mri_tr_s, mri_shots_per_tr: s.mri_shots_per_tr, mri_pe_scale_mm_per_l: s.mri_pe_scale_mm_per_l,
+      mri_polarity: s.mri_polarity, heart_rate_bpm: s.heart_rate_bpm, rsa_amp_bpm: s.rsa_amp_bpm,
+      mayer_amp_bpm: s.mayer_amp_bpm, qrs_mod_depth: s.qrs_mod_depth, noise_level: s.noise_level,
+      peak_pmus_cmh2o: s.effort_mode === "pmus" ? s.peak_pmus_cmh2o : null
+    };
+    S.MECH_KEYS.forEach(function (k) { p[k] = s[k]; });
+    return p;
+  }
+
   function simParams() {
     var s = state, ev = eventTimes(), p = {
       model: s.model, duration_s: s.duration_s, fs: s.fs, seed: s.seed,
@@ -373,9 +449,11 @@
   // Drawing
   // ------------------------------------------------------------------
   function setupCanvas(cv, w, h) {
-    var dpr = window.devicePixelRatio || 1;
-    cv.style.width = w + "px"; cv.style.height = h + "px";
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var dpr = window.devicePixelRatio || 1, wp = Math.round(w * dpr), hp = Math.round(h * dpr);
+    if (cv.width !== wp || cv.height !== hp) {
+      cv.style.width = w + "px"; cv.style.height = h + "px";
+      cv.width = wp; cv.height = hp;
+    }
     var ctx = cv.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -526,7 +604,7 @@
       ctx.fillStyle = MUTED; ctx.font = "14px " + SANS; ctx.fillText("Tick a recording in the list to show it.", 0, 30);
       return;
     }
-    var L = narrow ? 98 : 150, x0 = L, x1 = W - 6, dur = sim.params.duration_s, plotH = h * keys.length;
+    var L = narrow ? 98 : 150, x0 = L, x1 = W - 6, dur = sim.params.duration_s, plotH = h * keys.length, off = sim.labelOffset || 0;
     function X(t) { return x0 + t / dur * (x1 - x0); }
 
     var spans = eventSpans(sim, keys.indexOf("belt") >= 0), lastRight = -Infinity;
@@ -544,13 +622,17 @@
     });
 
     var step = dur > 60 ? 10 : 5;
-    for (var s = 0; s <= dur + 1e-9; s += 1) {
+    for (var s = Math.ceil(off - 1e-9); s <= off + dur + 1e-9; s += 1) {
       ctx.strokeStyle = s % step === 0 ? LINE : GRID;
       ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(Math.round(X(s)) + 0.5, top); ctx.lineTo(Math.round(X(s)) + 0.5, top + plotH); ctx.stroke();
+      var gx = Math.round(X(s - off)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(gx, top); ctx.lineTo(gx, top + plotH); ctx.stroke();
     }
     ctx.fillStyle = MUTED; ctx.font = "12px " + SANS; ctx.textAlign = "center";
-    for (s = 0; s <= dur + 1e-9; s += step) ctx.fillText(s + (s === 0 ? "" : ""), X(s), top + plotH + 16);
+    for (s = Math.ceil(off / step - 1e-9) * step; s <= off + dur + 1e-9; s += step) {
+      var lx = X(s - off);
+      if (lx > x0 + 8 || !off) ctx.fillText(String(s), lx, top + plotH + 16);
+    }
     ctx.fillText("Time (s)", (x0 + x1) / 2, top + plotH + 29 > H ? H - 2 : top + plotH + 29);
     ctx.textAlign = "left";
 
@@ -560,7 +642,9 @@
       ctx.beginPath(); ctx.moveTo(0, Math.round(yBot) + 0.5); ctx.lineTo(x1, Math.round(yBot) + 0.5); ctx.stroke();
       var arrs = ser.main.map(function (m) { return m.y; });
       if (ser.rangeWithOverlay && state.overlay) arrs = arrs.concat(ser.overlay.map(function (m) { return m.y; }));
-      var r = range(arrs), pad = (r[1] - r[0]) * 0.08, lo = r[0] - pad, hi = r[1] + pad;
+      var r = range(arrs);
+      if (sim.live) r = steadyRange(k, r);
+      var pad = (r[1] - r[0]) * 0.08, lo = r[0] - pad, hi = r[1] + pad;
       function Y(v) { return yBot - 6 - (v - lo) / (hi - lo) * (h - 12); }
       ctx.save();
       ctx.beginPath(); ctx.rect(x0, yTop, x1 - x0, h); ctx.clip();
@@ -657,9 +741,73 @@
   // ------------------------------------------------------------------
   var lastSim = null, pending = false;
   function schedule() {
+    if (live()) { applyLiveSettings(); liveDirty = true; return; }
     if (pending) return;
     pending = true;
     requestAnimationFrame(function () { pending = false; render(); });
+  }
+
+  // Live view: the stream runs on the animation clock and the strips scroll. A hidden tab
+  // pauses the clock, because each frame advances by at most 0.1 s.
+  var stream = null, liveClock = 0, lastTs = null, liveRaf = null, liveDirty = true, lastLower = 0, liveRanges = {};
+
+  function startLive() {
+    var p = liveParams();
+    stream = new Live(p);
+    liveClock = 0;
+    try { liveClock = Math.min(state.duration_s, 90) + 1; stream.advanceTo(liveClock); $("status").textContent = ""; }
+    catch (err) { $("status").textContent = "These settings don\u2019t fit together: " + err.message + "."; }
+    lastTs = null; liveDirty = true; liveRanges = {};
+    if (liveRaf === null) liveRaf = requestAnimationFrame(tick);
+  }
+
+  function stopLive() {
+    if (liveRaf !== null) cancelAnimationFrame(liveRaf);
+    liveRaf = null; stream = null;
+  }
+
+  function applyLiveSettings() {
+    if (!stream) return;
+    var p = liveParams();
+    if (p.fs !== stream.fs || p.seed !== stream.seed) { startLive(); return; }
+    stream.p = p;
+  }
+
+  // Strip scales widen at once and narrow slowly, so the traces don't jump as they scroll.
+  function steadyRange(k, r) {
+    var old = liveRanges[k];
+    if (!old) { liveRanges[k] = r.slice(); return r; }
+    var lo = r[0] < old[0] ? r[0] : old[0] + (r[0] - old[0]) * 0.04;
+    var hi = r[1] > old[1] ? r[1] : old[1] + (r[1] - old[1]) * 0.04;
+    liveRanges[k] = [lo, hi];
+    return [lo, hi];
+  }
+
+  function tick(ts) {
+    liveRaf = requestAnimationFrame(tick);
+    if (!stream) return;
+    var dt = lastTs === null ? 0 : Math.min(0.1, (ts - lastTs) / 1000);
+    lastTs = ts;
+    try {
+      if (!state.paused) { liveClock += dt; stream.advanceTo(liveClock); liveDirty = true; }
+      if (!liveDirty) return;
+      liveDirty = false;
+      var win = stream.window(state.duration_s, 0.02);
+      lastSim = win;
+      drawStrips(win);
+      if (ts - lastLower > 250 || state.paused) {
+        lastLower = ts;
+        var recent = win.breaths.slice(-6).map(function (b) { return { start: b.lo / win.fs, end: b.hi / win.fs, sigh: b.sigh }; });
+        drawLoop($("fv"), win, { breaths: recent }, win.volume, win.flow, "Volume above resting level (L)", "Flow (L/s), breathing in up", true);
+        drawLoop($("km"), win, { breaths: recent }, win.ab, win.rc, "Abdomen band (L)", "Chest band (L)", false);
+        drawNumbers(stream.summary());
+        $("pyCode").textContent = pythonCall();
+      }
+      window.__simOK = true;
+    } catch (err) {
+      $("status").textContent = "These settings don\u2019t fit together: " + err.message + ".";
+      state.paused = true; syncEvents();
+    }
   }
 
   function render() {
@@ -688,9 +836,8 @@
   document.querySelectorAll("[data-mode]").forEach(function (b) {
     b.addEventListener("click", function () { state.mode = b.dataset.mode; renderControls(); });
   });
-  $("evSigh").addEventListener("change", function (e) { state.sigh = e.target.checked; schedule(); });
-  $("evHold").addEventListener("change", function (e) { state.hold = e.target.checked; schedule(); });
-  $("evSwallow").addEventListener("change", function (e) { state.swallow = e.target.checked; schedule(); });
+  document.querySelectorAll("[data-view]").forEach(function (b) { b.addEventListener("click", function () { setView(b.dataset.view); }); });
+  $("pause").addEventListener("click", togglePause);
   $("overlay").addEventListener("change", function (e) { state.overlay = e.target.checked; schedule(); });
   $("copyPy").addEventListener("click", function () {
     var text = pythonCall(), status = $("copyStatus");
@@ -707,9 +854,11 @@
   var resizeTimer = null;
   window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(schedule, 120); });
 
+  if (/[?&]view=snapshot/.test(location.search)) state.view = "snapshot";
+  renderEvents();
   renderControls();
   renderStripList();
-  render();
+  if (live()) startLive(); else render();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
 })();
 

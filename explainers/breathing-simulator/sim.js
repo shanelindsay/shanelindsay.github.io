@@ -10,27 +10,27 @@
 
   var PRESETS = {
     quiet_rest: {
-      resistance_cmh2o_s_l: 2.6, rohrer_k2: 1.5, compliance_l_cmh2o: 0.072,
-      exp_resistance_ratio: 1.0, volume_resistance_slope: 0.0, glottic_braking: 5.4,
-      braking_tau_s: 0.34, rc_fraction: 0.40, rc_ab_lag_s: -0.16, ar1_phi: 0.35,
+      resistance_cmh2o_s_l: 4.0, rohrer_k2: 1.5, compliance_l_cmh2o: 0.10,
+      exp_resistance_ratio: 1.0, volume_resistance_slope: 0.0,
+      braking_tau_s: 0.44, ventilation_heterogeneity: 0.0, rc_fraction: 0.40, rc_ab_lag_s: -0.16, ar1_phi: 0.35,
       drift_amp_frac: 0.06, post_sigh_pause_s: 0.50, post_sigh_scale: 0.85
     },
     seated_rest: {
-      resistance_cmh2o_s_l: 2.6, rohrer_k2: 1.5, compliance_l_cmh2o: 0.072,
-      exp_resistance_ratio: 1.0, volume_resistance_slope: 0.0, glottic_braking: 5.4,
-      braking_tau_s: 0.34, rc_fraction: 0.60, rc_ab_lag_s: 0.06, ar1_phi: 0.35,
+      resistance_cmh2o_s_l: 4.0, rohrer_k2: 1.5, compliance_l_cmh2o: 0.10,
+      exp_resistance_ratio: 1.0, volume_resistance_slope: 0.0,
+      braking_tau_s: 0.44, ventilation_heterogeneity: 0.0, rc_fraction: 0.60, rc_ab_lag_s: 0.06, ar1_phi: 0.35,
       drift_amp_frac: 0.06, post_sigh_pause_s: 0.50, post_sigh_scale: 0.85
     },
     mild_bronchoconstriction: {
-      resistance_cmh2o_s_l: 7.5, rohrer_k2: 2.5, compliance_l_cmh2o: 0.10,
-      exp_resistance_ratio: 1.35, volume_resistance_slope: 1.10, glottic_braking: 1.0,
-      braking_tau_s: 0.32, rc_fraction: 0.48, rc_ab_lag_s: -0.22, ar1_phi: 0.35,
+      resistance_cmh2o_s_l: 6.5, rohrer_k2: 2.0, compliance_l_cmh2o: 0.10,
+      exp_resistance_ratio: 1.35, volume_resistance_slope: 1.0,
+      braking_tau_s: 0.28, ventilation_heterogeneity: 0.35, rc_fraction: 0.48, rc_ab_lag_s: -0.22, ar1_phi: 0.35,
       drift_amp_frac: 0.06, post_sigh_pause_s: 0.50, post_sigh_scale: 0.85
     },
     moderate_bronchoconstriction: {
-      resistance_cmh2o_s_l: 10.5, rohrer_k2: 3.0, compliance_l_cmh2o: 0.10,
-      exp_resistance_ratio: 1.45, volume_resistance_slope: 2.10, glottic_braking: 0.0,
-      braking_tau_s: 0.23, rc_fraction: 0.55, rc_ab_lag_s: -0.28, ar1_phi: 0.35,
+      resistance_cmh2o_s_l: 9.5, rohrer_k2: 2.5, compliance_l_cmh2o: 0.10,
+      exp_resistance_ratio: 1.45, volume_resistance_slope: 2.0,
+      braking_tau_s: 0.20, ventilation_heterogeneity: 0.60, rc_fraction: 0.55, rc_ab_lag_s: -0.28, ar1_phi: 0.35,
       drift_amp_frac: 0.06, post_sigh_pause_s: 0.50, post_sigh_scale: 0.85
     }
   };
@@ -125,23 +125,21 @@
   // Lung and chest-wall mechanics (neuroresp/_mechanics.py)
   // ---------------------------------------------------------------------
 
-  function effectiveResistance(dp, v, r1, er, vs, gb) {
+  function effectiveResistance(dp, v, r1, er, vs) {
     var rp = dp >= 0 ? r1 : r1 * er;
-    if (vs === 0 && (dp >= 0 || gb === 0)) return rp;
-    var vp = v > 0 ? v : 0, f = 1 + vs * Math.exp(-vp / 0.22);
-    if (dp < 0 && gb > 0) { var v2 = vp * vp; f += gb * (v2 / (v2 + 0.24 * 0.24)); }
-    return rp * f;
+    if (vs === 0) return rp;
+    return rp * (1 + vs * Math.exp(-(v > 0 ? v : 0) / 0.22));
   }
 
-  function flowFromState(pm, v, invC, r1, r2, er, vs, gb) {
+  function flowFromState(pm, v, invC, r1, r2, er, vs, vscale) {
     var dp = pm - v * invC;
     if (dp === 0) return 0;
-    var re = effectiveResistance(dp, v, r1, er, vs, gb), a = Math.abs(dp);
+    var re = effectiveResistance(dp, v * (vscale || 1), r1, er, vs), a = Math.abs(dp);
     var mag = 2 * a / (re + Math.sqrt(re * re + 4 * r2 * a));
     return dp > 0 ? mag : -mag;
   }
 
-  function inspiratoryShape(u) { return 0.5 * (1 - Math.cos(Math.PI * Math.pow(u, 0.68))); }
+  function inspiratoryShape(u) { return 0.5 * (1 - Math.cos(Math.PI * Math.pow(u, 0.60))); }
 
   function driveValue(elapsed, ti, te, pmax, btau) {
     if (elapsed <= 0 || elapsed >= ti + te || pmax <= 0) return 0;
@@ -186,44 +184,68 @@
     return g;
   }
 
+  // Unit parameters: one RC unit, or two parallel units (fast and slow) sharing P_mus and
+  // total compliance, which reduces to the single unit as heterogeneity goes to zero.
+  function lungUnits(prm) {
+    var r1 = prm.resistance_cmh2o_s_l, r2 = prm.rohrer_k2, invC = 1 / prm.compliance_l_cmh2o;
+    var er = prm.exp_resistance_ratio, vs = prm.volume_resistance_slope, het = prm.ventilation_heterogeneity || 0;
+    if (het <= 0) return [{ r1: r1, r2: r2, invC: invC, er: er, vs: vs, vscale: 1, share: 1 }];
+    return [
+      { r1: 2 * r1 * (1 - 0.72 * het), r2: 4 * r2, invC: 2 * invC, er: 1 + (er - 1) * (1 - het), vs: vs * (1 - het), vscale: 2, share: 0.5 },
+      { r1: 2 * r1 * (1 + 2.20 * het), r2: 4 * r2, invC: 2 * invC, er: 1 + (er - 1) * (1 + het), vs: vs * (1 + het), vscale: 2, share: 0.5 }
+    ];
+  }
+
+  function unitSubsteps(u, fs) { return Math.max(1, Math.ceil(Math.max(500, 20 / (Math.min(u.r1, u.r1 * u.er) / u.invC)) / fs)); }
+
+  // One RK4 step of one unit from sample i to i+1, with P_mus and conductance linear across the step.
+  function stepUnit(u, v, p0, p1, g0, g1, fs) {
+    if (g0 === 0 && g1 === 0) return v;
+    var sub = unitSubsteps(u, fs), h = (1 / fs) / sub, dps = (p1 - p0) / sub, dgs = (g1 - g0) / sub;
+    for (var s = 0; s < sub; s++) {
+      var pa = p0 + dps * s, pmid = pa + 0.5 * dps, pb = pa + dps, ga = g0 + dgs * s, gm = ga + 0.5 * dgs, gbb = ga + dgs;
+      var k1 = ga * flowFromState(pa, v, u.invC, u.r1, u.r2, u.er, u.vs, u.vscale);
+      var k2 = gm * flowFromState(pmid, v + 0.5 * h * k1, u.invC, u.r1, u.r2, u.er, u.vs, u.vscale);
+      var k3 = gm * flowFromState(pmid, v + 0.5 * h * k2, u.invC, u.r1, u.r2, u.er, u.vs, u.vscale);
+      var k4 = gbb * flowFromState(pb, v + h * k3, u.invC, u.r1, u.r2, u.er, u.vs, u.vscale);
+      v += (h / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+    }
+    return v;
+  }
+
+  function unitFlow(u, v, pm, g, closed) {
+    var dp = pm - v * u.invC;
+    if (closed || dp === 0) return 0;
+    var re = effectiveResistance(dp, v * u.vscale, u.r1, u.er, u.vs), a = Math.abs(dp);
+    return g * (dp > 0 ? 1 : -1) * (2 * a / (re + Math.sqrt(re * re + 4 * u.r2 * a)));
+  }
+
   function solveLung(pmus, closed, fs, prm, v0) {
-    var n = pmus.length, r1 = prm.resistance_cmh2o_s_l, r2 = prm.rohrer_k2, comp = prm.compliance_l_cmh2o;
-    var er = prm.exp_resistance_ratio, vs = prm.volume_resistance_slope, gb = prm.glottic_braking;
-    var invC = 1 / comp, minTau = Math.min(r1, r1 * er) * comp;
-    var sub = Math.max(1, Math.ceil(Math.max(500, 20 / minTau) / fs)), h = (1 / fs) / sub;
-    var g = glotticConductance(closed, fs), vol = new Float64Array(n), v = v0 || 0, i, s;
-    vol[0] = v;
-    for (i = 0; i < n - 1; i++) {
-      var g0 = g[i], g1 = g[i + 1];
-      if (g0 === 0 && g1 === 0) { vol[i + 1] = v; continue; }
-      var p0 = pmus[i], dps = (pmus[i + 1] - p0) / sub, dgs = (g1 - g0) / sub;
-      for (s = 0; s < sub; s++) {
-        var pa = p0 + dps * s, pmid = pa + 0.5 * dps, pb = pa + dps;
-        var ga = g0 + dgs * s, gm = ga + 0.5 * dgs, gbb = ga + dgs;
-        var k1 = ga * flowFromState(pa, v, invC, r1, r2, er, vs, gb);
-        var k2 = gm * flowFromState(pmid, v + 0.5 * h * k1, invC, r1, r2, er, vs, gb);
-        var k3 = gm * flowFromState(pmid, v + 0.5 * h * k2, invC, r1, r2, er, vs, gb);
-        var k4 = gbb * flowFromState(pb, v + h * k3, invC, r1, r2, er, vs, gb);
-        v += (h / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
-      }
-      vol[i + 1] = v;
-    }
-    var flow = new Float64Array(n), alv = new Float64Array(n);
-    for (i = 0; i < n; i++) {
-      var dp = pmus[i] - vol[i] * invC;
-      alv[i] = vol[i] * invC - pmus[i];
-      if (closed[i] || dp === 0) { flow[i] = 0; continue; }
-      var re = effectiveResistance(dp, vol[i], r1, er, vs, gb), a = Math.abs(dp);
-      flow[i] = g[i] * (dp > 0 ? 1 : -1) * (2 * a / (re + Math.sqrt(re * re + 4 * r2 * a)));
-    }
+    var n = pmus.length, units = lungUnits(prm), g = glotticConductance(closed, fs);
+    var vol = new Float64Array(n), flow = new Float64Array(n), alv = new Float64Array(n), uf = [];
+    units.forEach(function (u) {
+      var uv = new Float64Array(n), q = new Float64Array(n), v = u.share * (v0 || 0), i;
+      uv[0] = v;
+      for (i = 0; i < n - 1; i++) { v = stepUnit(u, v, pmus[i], pmus[i + 1], g[i], g[i + 1], fs); uv[i + 1] = v; }
+      for (i = 0; i < n; i++) { q[i] = unitFlow(u, uv[i], pmus[i], g[i], closed[i]); vol[i] += uv[i]; flow[i] += q[i]; }
+      uf.push(q);
+    });
+    var flowFast, flowSlow;
+    if (units.length === 1) {
+      flowFast = new Float64Array(n); flowSlow = new Float64Array(n);
+      for (var j = 0; j < n; j++) { flowFast[j] = 0.5 * flow[j]; flowSlow[j] = 0.5 * flow[j]; }
+    } else { flowFast = uf[0]; flowSlow = uf[1]; }
+    var invC = 1 / prm.compliance_l_cmh2o;
+    for (var k = 0; k < n; k++) alv[k] = vol[k] * invC - pmus[k];
     var split = splitChestWall(vol, flow, fs, prm.rc_fraction, prm.rc_ab_lag_s);
-    return { pmus: pmus, flow: flow, volume: vol, alveolar: alv, rc: split[0], ab: split[1] };
+    return { pmus: pmus, flow: flow, flowFast: flowFast, flowSlow: flowSlow, volume: vol, alveolar: alv, rc: split[0], ab: split[1] };
   }
 
   var calibrationCache = {};
   function calibratePeak(vt, period, duty, prm) {
     var key = [vt, period, duty, prm.resistance_cmh2o_s_l, prm.rohrer_k2, prm.compliance_l_cmh2o,
-      prm.exp_resistance_ratio, prm.volume_resistance_slope, prm.glottic_braking, prm.braking_tau_s].join("|");
+      prm.exp_resistance_ratio, prm.volume_resistance_slope, prm.braking_tau_s,
+      prm.ventilation_heterogeneity || 0].join("|");
     if (calibrationCache[key] !== undefined) return calibrationCache[key];
     var calFs = 100, ti = period * duty, te = period - ti, cycles = 5;
     var nPer = Math.max(8, pyRound(period * calFs)), nTot = cycles * nPer + 1;
@@ -504,7 +526,142 @@
 
   function gauss(t, c, w) { var z = (t - c) / w; return Math.exp(-0.5 * z * z); }
 
-  function sensors(p, time, latent, flow, volume, beltSource, pmus, includePpg, rng) {
+  // Capnography (neuroresp/_sensors.py): upwind advection through a dead-space tube, or a
+  // branched tree (40% trachea, 30% fast and 30% slow bronchi) when the lung has two units.
+  function advect(tube, dvBin, dv, pin) {
+    var m = tube.length, steps, rem, i;
+    if (dv > 0) {
+      steps = Math.floor(dv / dvBin);
+      if (steps >= m) tube.fill(pin);
+      else {
+        if (steps > 0) { for (i = m - 1; i >= steps; i--) tube[i] = tube[i - steps]; for (i = 0; i < steps; i++) tube[i] = pin; }
+        rem = (dv - steps * dvBin) / dvBin;
+        if (rem > 0) { for (i = m - 1; i >= 1; i--) tube[i] = (1 - rem) * tube[i] + rem * tube[i - 1]; tube[0] = (1 - rem) * tube[0] + rem * pin; }
+      }
+    } else if (dv < 0) {
+      var edv = -dv;
+      steps = Math.floor(edv / dvBin);
+      if (steps >= m) tube.fill(pin);
+      else {
+        if (steps > 0) { for (i = 0; i < m - steps; i++) tube[i] = tube[i + steps]; for (i = m - steps; i < m; i++) tube[i] = pin; }
+        rem = (edv - steps * dvBin) / dvBin;
+        if (rem > 0) { for (i = 0; i < m - 1; i++) tube[i] = (1 - rem) * tube[i] + rem * tube[i + 1]; tube[m - 1] = (1 - rem) * tube[m - 1] + rem * pin; }
+      }
+    }
+    return tube[0];
+  }
+
+  // One branched tree for every lung (40% trachea feeding 30% fast and 30% slow bronchi);
+  // heterogeneity narrows the slow branch and raises its alveolar CO2.
+  function Capno(deadSpace, het, fs) {
+    var vd = Math.max(deadSpace, 0.02), h = Math.max(0, het || 0), hc = Math.min(h, 0.75);
+    this.dt = 1 / fs; this.mixA = Math.exp(-this.dt / 0.12); this.y = 0; this.cum = 0;
+    this.dvT = 0.40 * vd / 12;
+    this.dvF = 0.30 * vd * (1 + 0.5 * hc) / 10; this.dvS = 0.30 * vd * (1 - 0.5 * hc) / 10;
+    this.trach = new Float64Array(12); this.bf = new Float64Array(10); this.bs = new Float64Array(10);
+    this.pf = 38 - 3.5 * hc; this.ps = 38 + 22 * h;
+  }
+  Capno.prototype.step = function (qf, qs) {
+    var dt = this.dt, c, dvt = (qf + qs) * dt, last = this.trach.length - 1;
+    if (dvt > 0) this.cum = 0; else if (dvt < 0) this.cum += -dvt;
+    var grad = -0.5 + Math.min(1, this.cum / 0.5);
+    if (dvt > 0) advect(this.trach, this.dvT, dvt, 0);
+    var car = this.trach[last];
+    var cf = advect(this.bf, this.dvF, qf * dt, qf > 0 ? car : this.pf + grad);
+    var cs = advect(this.bs, this.dvS, qs * dt, qs > 0 ? car : this.ps + grad);
+    if (dvt < 0) {
+      var ef = Math.max(0, -qf), es = Math.max(0, -qs), tot = ef + es;
+      c = advect(this.trach, this.dvT, dvt, tot > 1e-9 ? (ef * cf + es * cs) / tot : car);
+    } else c = this.trach[0];
+    this.y = (1 - this.mixA) * c + this.mixA * this.y;
+    return this.y;
+  };
+
+  function capnogram(p, fs, flowFast, flowSlow, het, n, rng) {
+    var cap = new Capno(p.dead_space_l, het, fs), mixed = new Float64Array(n), out = new Float64Array(n), i;
+    for (i = 0; i < n; i++) mixed[i] = cap.step(flowFast[i], flowSlow[i]);
+    var shift = Math.max(0, pyRound(p.capno_delay_s * fs));
+    for (i = shift; i < n; i++) out[i] = mixed[i - shift];
+    for (i = 0; i < n; i++) {
+      if (p.noise_level > 0) out[i] += p.noise_level * 0.4 * 38 * rng.normal();
+      out[i] = Math.max(0, out[i]);
+    }
+    return out;
+  }
+
+  function thermistor(p, fs, flow, n, rng) {
+    var out = new Float64Array(n), y = 0, i, a = p.thermistor_tau_s > 0 ? Math.exp(-(1 / fs) / p.thermistor_tau_s) : 0, mean = 0, ss = 0;
+    for (i = 0; i < n; i++) { y = p.thermistor_tau_s > 0 ? (1 - a) * flow[i] + a * y : flow[i]; out[i] = y; mean += flow[i]; }
+    mean /= n;
+    for (i = 0; i < n; i++) ss += (flow[i] - mean) * (flow[i] - mean);
+    var scale = Math.max(0.2, Math.sqrt(ss / n));
+    if (p.noise_level > 0) for (i = 0; i < n; i++) out[i] += p.noise_level * scale * rng.normal();
+    return out;
+  }
+
+  function addPulses(arr, time, beats, a, b, centre, width, gain) {
+    for (var k = 0; k < beats.length; k++) {
+      var lo = searchLeft(time, beats[k] + a), hi = searchLeft(time, beats[k] + b);
+      for (var i = lo; i < hi; i++) arr[i] += gain * gauss(time[i] - beats[k], centre, width);
+    }
+  }
+
+  function impedance(p, rc, time, beats, n, rng) {
+    var chest = rc.subarray(0, n), med = median(chest), z = new Float64Array(n), i;
+    for (i = 0; i < n; i++) z[i] = 1.4 * (chest[i] - med);
+    addPulses(z, time, beats, 0.02, 0.42, 0.14, 0.06, -0.08);
+    if (p.noise_level > 0) for (i = 0; i < n; i++) z[i] += p.noise_level * 0.5 * rng.normal();
+    return z;
+  }
+
+  function megCoils(p, volume, time, fs, beats, n, rng) {
+    var med = median(volume.subarray(0, n)), ap = new Float64Array(n), pitch = new Float64Array(n), a = Math.exp(-(1 / fs) / 0.06), y = 0, i;
+    for (i = 0; i < n; i++) { var vr = volume[i] - med; ap[i] = 0.22 * vr; y = (1 - a) * vr + a * y; pitch[i] = 0.14 * y; }
+    addPulses(ap, time, beats, 0.05, 0.40, 0.16, 0.05, 0.015);
+    addPulses(pitch, time, beats, 0.05, 0.40, 0.16, 0.05, 0.010);
+    if (p.noise_level > 0) {
+      var ad = Math.exp(-(1 / fs) / 30), c = Math.sqrt(1 - ad * ad), dA = new Float64Array(n), dP = new Float64Array(n), s = 0;
+      var ds = Math.min(1, p.noise_level / 0.01);
+      for (i = 0; i < n; i++) { s = c * rng.normal() + ad * s; dA[i] = s; }
+      s = 0;
+      for (i = 0; i < n; i++) { s = c * rng.normal() + ad * s; dP[i] = s; }
+      for (i = 0; i < n; i++) ap[i] += 0.025 * ds * dA[i] + p.noise_level * 0.15 * rng.normal();
+      for (i = 0; i < n; i++) pitch[i] += 0.018 * ds * dP[i] + p.noise_level * 0.10 * rng.normal();
+    }
+    return [ap, pitch];
+  }
+
+  // Delayed cortical BOLD wave: rolling 6 s respiratory variation convolved with the
+  // Birn et al. (2008) respiration response function, sampled on the MRI volume clock.
+  var RRF = (function () {
+    var out = [], mx = 0, i;
+    for (i = 0; i <= 80; i++) { var t = i / 2, r = 0.6 * Math.pow(t, 2.1) * Math.exp(-t / 1.6) - 0.0023 * Math.pow(t, 3.54) * Math.exp(-t / 4.25); out.push(r); mx = Math.max(mx, Math.abs(r)); }
+    return out.map(function (r) { return r / mx; });
+  })();
+  function boldFromVolume(volume, time, fs, volTime) {
+    var n = time.length, m = Math.ceil((time[n - 1] + 0.5 / fs) / 0.5), grid = new Float64Array(m), i, j;
+    for (i = 0; i < m; i++) grid[i] = i * 0.5;
+    var vg = interp(grid, time, volume), win = 12, pad = 6, padded = new Float64Array(m + win - 1);
+    for (i = 0; i < padded.length; i++) padded[i] = vg[clip(i - pad, 0, m - 1)];
+    var rv = new Float64Array(m), c1 = 0, c2 = 0;
+    for (i = 0; i < win; i++) { c1 += padded[i]; c2 += padded[i] * padded[i]; }
+    for (j = 0; j < m; j++) {
+      if (j > 0) { var add = padded[j + win - 1], drop = padded[j - 1]; c1 += add - drop; c2 += add * add - drop * drop; }
+      var mean = c1 / win;
+      rv[j] = Math.sqrt(Math.max(0, c2 / win - mean * mean));
+    }
+    var med = median(rv), bg = new Float64Array(m);
+    for (j = 0; j < m; j++) {
+      var s = 0;
+      for (i = 0; i <= Math.min(j, 80); i++) s += (rv[j - i] - med) * RRF[i];
+      bg[j] = s / 2;
+    }
+    var out = interp(volTime, grid, bg);
+    for (i = 0; i < out.length; i++) out[i] *= 1.6;
+    return out;
+  }
+
+  function sensors(p, time, latent, flow, volume, beltSource, pmus, includePpg, rng, extra) {
     var n = time.length, fs = p.fs, vt = p.vt_l, i;
     var pressure = new Float64Array(n), pScale = Math.pow(vt * p.rate_bpm / (60 * p.duty_cycle), 2);
     for (i = 0; i < n; i++) pressure[i] = Math.sign(flow[i]) * flow[i] * flow[i] + 0.1 + p.noise_level * pScale * rng.normal();
@@ -530,8 +687,9 @@
     for (i = 0; i < volume.length; i++) pe[i] = volume[i] * p.mri_pe_scale_mm_per_l * p.mri_polarity;
 
     var ecgTime = clockGrid(p.duration_s, p.ecg_fs), vInterp = interp(ecgTime, latent, volume);
+    var vFloor = extra.mechanics ? quantile(volume, 0.05) : 0;
     var expansion = new Float64Array(ecgTime.length);
-    for (i = 0; i < ecgTime.length; i++) expansion[i] = 2 * vInterp[i] / vt - 1;
+    for (i = 0; i < ecgTime.length; i++) expansion[i] = 2 * (vInterp[i] - vFloor) / vt - 1;
     var mayer = p.mayer_amp_bpm > 0 ? mayerWave(ecgTime, rng) : new Float64Array(ecgTime.length);
     var cycles = new Float64Array(ecgTime.length), prevHr = 0;
     for (i = 0; i < ecgTime.length; i++) {
@@ -568,7 +726,7 @@
       for (i = 0; i < n; i++) ppg[i] = -0.15 * clip(expP[i], -1.5, 1.5) - 0.05 * p.mayer_amp_bpm * mayerPpg[i] + p.noise_level * rng.normal();
       for (b = 0; b < beats.length; b++) {
         var eb = clip(expBeats[b], -1.5, 1.5), riav, ptt;
-        if (effort) { var ef = clip(effort[b] / 6, 0, 3); riav = 0.05 * eb + 0.12 * ef; ptt = 0.20 + 0.010 * ef - 0.006 * mayerBeats[b]; }
+        if (effort) { var ef = clip(effort[b] / 7.5, 0, 3); riav = 0.04 * eb + 0.14 * ef; ptt = 0.20 + 0.010 * ef - 0.006 * mayerBeats[b]; }
         else { riav = 0.12 * eb; ptt = 0.20 + 0.008 * eb - 0.006 * mayerBeats[b]; }
         var pa = clip(1 - riav, 0.30, 1.45), lo2 = searchLeft(time, beats[b] + 0.02), hi2 = searchLeft(time, beats[b] + 0.75);
         for (k = lo2; k < hi2; k++) {
@@ -577,6 +735,15 @@
         }
       }
       out.ppg = ppg;
+      var het = extra.het || 0, nz = p.noise_level;
+      var half = extra.flowFast ? null : Float64Array.from(flow, function (q) { return 0.5 * q; });
+      out.capno = capnogram(p, fs, extra.flowFast || half, extra.flowSlow || half, het, n, rng);
+      out.therm = thermistor(p, fs, flow, n, rng);
+      out.imped = impedance(p, extra.rc, time, beats, n, rng);
+      var mc = megCoils(p, volume, time, fs, beats, n, rng);
+      out.megAp = mc[0]; out.megPitch = mc[1];
+      out.bold = boldFromVolume(volume.subarray(0, n), time, fs, volTime);
+      if (nz > 0) for (i = 0; i < out.bold.length; i++) out.bold[i] += nz * 2 * rng.normal();
     }
     return out;
   }
@@ -600,13 +767,15 @@
       hold_phase: "trough", ac_highpass_hz: 0.05, belt_clip_quantile: null, loose_intervals_s: [],
       mri_tr_s: 1.5, mri_shots_per_tr: 8, mri_pe_scale_mm_per_l: 1.2, mri_polarity: 1, ecg_fs: 500,
       heart_rate_bpm: 68, rsa_amp_bpm: 6, qrs_mod_depth: 0.20, noise_level: 0.01, seed: 0,
-      model: null, preset: null, peak_pmus_cmh2o: null, mayer_amp_bpm: null, swallow_times_s: []
+      model: null, preset: null, peak_pmus_cmh2o: null, mayer_amp_bpm: null, swallow_times_s: [],
+      capno_delay_s: 2.0, dead_space_l: 0.15, thermistor_tau_s: 0.70
     }, input);
     if (!p.model) p.model = p.preset ? "mechanics" : "analytic";
     if (p.mayer_amp_bpm === null || p.mayer_amp_bpm === undefined) p.mayer_amp_bpm = p.model === "mechanics" ? 2.5 : 0;
     if (!(p.duty_cycle > 0 && p.duty_cycle < 1)) throw new Error("Expected 0 < duty_cycle < 1");
     if (p.rsa_amp_bpm >= p.heart_rate_bpm) throw new Error("RSA amplitude must be below heart rate");
     if (p.model === "mechanics") Object.assign(p, resolveMechanics(p));
+    if (p.model === "mechanics" && !(p.ventilation_heterogeneity >= 0 && p.ventilation_heterogeneity < 1)) throw new Error("ventilation_heterogeneity must lie in [0, 1)");
     var fs = p.fs, time = clockGrid(p.duration_s, fs), n = time.length, latent = new Float64Array(n + 1), i;
     for (i = 0; i <= n; i++) latent[i] = i / fs;
     var holds = windows(p.hold_intervals_s, p.duration_s, fs, "hold_intervals_s");
@@ -624,7 +793,8 @@
       core.rc = split[0]; core.ab = split[1];
       beltSource = core.volume.subarray(0, n);
     }
-    var sens = sensors(p, time, latent, core.flow, core.volume, beltSource, p.model === "mechanics" ? core.pmus : null, true, rng);
+    var sens = sensors(p, time, latent, core.flow, core.volume, beltSource, p.model === "mechanics" ? core.pmus : null, true, rng,
+      { rc: core.rc, flowFast: core.flowFast, flowSlow: core.flowSlow, het: p.model === "mechanics" ? p.ventilation_heterogeneity : 0, mechanics: p.model === "mechanics" });
     return {
       params: p, time: time, latent: latent, fs: fs, n: n,
       flow: core.flow.subarray(0, n), volume: core.volume.subarray(0, n), volumeLatent: core.volume,
@@ -638,6 +808,7 @@
       looseWindows: sens.looseWindows.map(function (w) { return [w[0] / fs, w[1] / fs]; }),
       mriVolTime: sens.mriVolTime, mriVol: sens.mriVol, mriSubTime: sens.mriSubTime, mriSub: sens.mriSub,
       pe: sens.pe.subarray(0, n), ecgTime: sens.ecgTime, ecg: sens.ecg, ppg: sens.ppg
+      , capno: sens.capno, therm: sens.therm, imped: sens.imped, megAp: sens.megAp, megPitch: sens.megPitch, bold: sens.bold
     };
   }
 
@@ -666,7 +837,16 @@
     };
   }
 
-  var api = { PRESETS: PRESETS, MECH_KEYS: MECH_KEYS, simulate: simulate, breathSummary: breathSummary, median: median };
+  var api = {
+    PRESETS: PRESETS, MECH_KEYS: MECH_KEYS, simulate: simulate, breathSummary: breathSummary, median: median,
+    // Shared equations for the live, sample-by-sample engine in stream.js.
+    _internal: {
+      pyRound: pyRound, makeRng: makeRng, clip: clip, quantile: quantile, median: median, gauss: gauss,
+      effectiveResistance: effectiveResistance, flowFromState: flowFromState, inspiratoryShape: inspiratoryShape,
+      driveValue: driveValue, calibratePeak: calibratePeak, phaseAngle: phaseAngle
+      , lungUnits: lungUnits, stepUnit: stepUnit, unitFlow: unitFlow, Capno: Capno, boldFromVolume: boldFromVolume, searchLeft: searchLeft
+    }
+  };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.BreathSim = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

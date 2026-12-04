@@ -35,6 +35,8 @@ PAIRS = {
     "flow": "flow_l_s", "volume": "rip_volume", "pressure": "nasal_pressure", "belt": "ac_belt",
     "mriVol": "mri_vol_pe_mm", "mriSub": "mri_subtr_pe_mm", "ecg": "ecg", "pmus": "pmus_cmh2o",
     "rc": "rip_chest_volume", "ab": "rip_abdomen_volume", "ppg": "ppg",
+    "capno": "capnogram_mmhg", "therm": "thermistor", "imped": "thoracic_impedance",
+    "megAp": "meg_chpi_ap_mm", "megPitch": "meg_chpi_pitch_deg", "bold": "bold_rv_rrf",
 }
 
 

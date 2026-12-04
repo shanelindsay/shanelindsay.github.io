@@ -57,6 +57,8 @@
   input[type=checkbox], input[type=radio] { accent-color: var(--ink); }
   .box { font: inherit; font-size: 14px; background: transparent; color: var(--ink); border: 1px solid var(--ink); border-radius: 0; padding: 4px 10px; cursor: pointer; }
   .box:hover { background: #ebe5d7; }
+  #events .box, #views .box { padding: 2px 9px; margin-right: 6px; }
+  #views .box { margin-left: 12px; }
   ul.strips { list-style: none; padding: 0; margin: 4px 0 8px; }
   ul.strips li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
   ul.strips li label { flex: 1; }
@@ -100,17 +102,17 @@
 </div>
 
 <div class="topbar">
+  <div id="views"><span class="lbl">View:</span><button type="button" class="linkbtn" data-view="live">Live</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-view="snapshot">Snapshot</button> <button type="button" class="box" id="pause">Pause</button></div>
   <div id="presets"><span class="lbl">Presets:</span><button type="button" class="linkbtn" data-preset="quiet_rest">Lying at rest</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-preset="seated_rest">Sitting at rest</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-preset="mild_bronchoconstriction">Asthma: mild narrowing</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-preset="moderate_bronchoconstriction">Asthma: moderate narrowing</button></div>
-  <div id="events"><span class="lbl">Add:</span><label><input type="checkbox" id="evSigh"> Sigh</label><label><input type="checkbox" id="evHold"> <span id="evHoldLabel">6 s breath hold</span></label><label><input type="checkbox" id="evSwallow"> Swallow</label></div>
+  <div id="events"></div>
 </div>
 
 <div class="tool">
   <aside class="controls" aria-label="Simulator settings">
     <section class="group first">
       <h3>Recordings shown</h3>
-      <p class="note">Tick the recordings you want and use the arrows to change their order. The fewer you show, the taller each one gets.</p>
       <ul class="strips" id="stripList"></ul>
-      <label><input type="checkbox" id="overlay"> Show the true breathing behind each recording</label>
+      <label title="Draws the simulated lung volume (or airflow, for nasal pressure) faintly behind each recording, so you can see where a recording stops following the breathing."><input type="checkbox" id="overlay"> Overlay true lung volume</label>
     </section>
     <div class="mode">Settings: <button type="button" class="linkbtn" data-mode="simple">Simple</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-mode="advanced">Advanced</button></div>
     <div id="controlGroups"></div>
@@ -127,7 +129,7 @@
     <div class="lower">
       <figure><h3>Flow against volume</h3><canvas id="fv" role="img" aria-label="Flow plotted against lung volume for each breath"></canvas></figure>
       <figure><h3>Chest against abdomen</h3><canvas id="km" role="img" aria-label="Chest band plotted against abdomen band for each breath"></canvas></figure>
-      <div><h3>Typical breath</h3><dl class="numbers" id="numbers"></dl></div>
+      <div><h3>Statistics</h3><dl class="numbers" id="numbers"></dl></div>
     </div>
   </section>
 </div>
@@ -150,6 +152,7 @@
 <p class="licence">&copy; 2026 Shane Lindsay. Text and figures licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simulator code from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a> under the MIT licence.</p>
 </main>
 <script src="sim.js"></script>
+<script src="stream.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
