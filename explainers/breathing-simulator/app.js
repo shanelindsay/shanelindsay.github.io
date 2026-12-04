@@ -1062,11 +1062,15 @@
   $("sideToggle").addEventListener("click", function () {
     var tool = $("tool");
     if (narrowQuery.matches) tool.classList.toggle("drawer");
-    else tool.classList.toggle("collapsed");
+    else {
+      tool.classList.toggle("collapsed");
+      try { localStorage.setItem("breathSimSidebar", tool.classList.contains("collapsed") ? "hidden" : "shown"); } catch (e) { /* private mode */ }
+    }
     syncSideToggle(); liveRanges = {}; schedule();
   });
   $("sideClose").addEventListener("click", function () { $("tool").classList.remove("drawer"); syncSideToggle(); });
   narrowQuery.addEventListener("change", function () { $("tool").classList.remove("drawer"); syncSideToggle(); schedule(); });
+  try { if (localStorage.getItem("breathSimSidebar") === "hidden") $("tool").classList.add("collapsed"); } catch (e) { /* private mode */ }
   syncSideToggle();
   $("stripsAll").addEventListener("click", function (e) { e.preventDefault(); state.order.forEach(function (k) { state.shown[k] = true; }); renderStripList(); schedule(); });
   $("stripsNone").addEventListener("click", function (e) { e.preventDefault(); state.order.forEach(function (k) { state.shown[k] = false; }); renderStripList(); schedule(); });

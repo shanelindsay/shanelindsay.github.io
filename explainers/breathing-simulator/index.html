@@ -76,7 +76,7 @@
   #strips { touch-action: pan-y; }
   .plothead { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 6px; }
   .phl { display: flex; align-items: center; gap: 14px; min-width: 0; }
-  #sideToggle { padding: 2px 9px; white-space: nowrap; }
+  #sideToggle { padding: 2px 10px; white-space: nowrap; align-self: center; }
   #status { margin: 0; }
   .tool.collapsed { grid-template-columns: minmax(0, 1fr); }
   .tool.collapsed aside.controls { display: none; }
@@ -119,6 +119,7 @@
 <h1>Neuroresp breathing simulator</h1>
 
 <div class="topbar">
+  <button type="button" class="box" id="sideToggle" aria-controls="sidebar" aria-expanded="true">&#9776; Hide settings</button>
   <div id="views"><span class="lbl">View:</span><button type="button" class="linkbtn" data-view="live" title="Runs continuously; changes apply from the next breath.">Live</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-view="snapshot" title="A fixed recording that the Python call reproduces.">Snapshot</button> <button type="button" class="box" id="pause">Pause</button><span id="speedBox"><span class="lbl">Speed:</span><button type="button" class="linkbtn" data-speed="0.25">0.25&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="0.5">0.5&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="1">1&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="2">2&times;</button><span class="sep">&middot;</span><button type="button" class="linkbtn" data-speed="4">4&times;</button></span></div>
   <div id="presets"><label><span class="lbl">Breathing:</span><select id="breathingSel" aria-label="Breathing preset"></select></label><label><span class="lbl">Recording problem:</span><select id="problemSel" aria-label="Recording problem"></select></label></div>
   <div id="events"></div>
@@ -141,7 +142,7 @@
   </aside>
 
   <section class="plots" aria-label="Simulated recordings">
-    <div class="plothead"><div class="phl"><button type="button" class="box" id="sideToggle" aria-controls="sidebar" aria-expanded="true">&#9776; Hide settings</button><p id="status" role="status"></p></div><div class="zoom"><span class="lbl">Zoom</span><button type="button" class="box" id="zoomOut" title="Show more time (or Ctrl/&#8984; + scroll)" aria-label="Zoom out">&minus;</button><span id="spanLabel">30 s</span><button type="button" class="box" id="zoomIn" title="Show less time (or Ctrl/&#8984; + scroll)" aria-label="Zoom in">+</button></div></div>
+    <div class="plothead"><div class="phl"><p id="status" role="status"></p></div><div class="zoom"><span class="lbl">Zoom</span><button type="button" class="box" id="zoomOut" title="Show more time (or Ctrl/&#8984; + scroll)" aria-label="Zoom out">&minus;</button><span id="spanLabel">30 s</span><button type="button" class="box" id="zoomIn" title="Show less time (or Ctrl/&#8984; + scroll)" aria-label="Zoom in">+</button></div></div>
     <canvas id="strips" role="img" aria-label="Simulated recordings stacked on a shared time axis"></canvas>
     <div class="lower">
       <figure><h3>Flow against volume</h3><canvas id="fv" role="img" aria-label="Flow plotted against lung volume for each breath"></canvas></figure>
@@ -161,9 +162,9 @@
 
 <p class="licence">&copy; 2026 Shane Lindsay. Text and figures licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simulator code from <a href="https://github.com/shanelindsay/neuroresp">neuroresp</a> under the MIT licence.</p>
 </main>
-<script src="sim.js?v=202612040946"></script>
-<script src="stream.js?v=202612040946"></script>
-<script src="app.js?v=202612040946"></script>
+<script src="sim.js?v=202612040954"></script>
+<script src="stream.js?v=202612040954"></script>
+<script src="app.js?v=202612040954"></script>
 </body>
 </html>
 
