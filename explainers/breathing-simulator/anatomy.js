@@ -20,9 +20,9 @@
     this.showRibs = true;
     this.showBelt = true;
     this.threeReady = false;
-    this.camTheta = 0.16;
-    this.camPhi = 1.48;
-    this.camRadius = 6.35;
+    this.camTheta = 0.10;
+    this.camPhi = 1.50;
+    this.camRadius = 5.15;
     this.lastFrame = null;
     this._buildDOM();
     this._initThree();
@@ -65,9 +65,9 @@
   };
 
   P.resetCamera = function () {
-    this.camTheta = 0.16;
-    this.camPhi = 1.48;
-    this.camRadius = 6.35;
+    this.camTheta = 0.10;
+    this.camPhi = 1.50;
+    this.camRadius = 5.15;
     if (this.lastFrame && this.mode === "3d") this.update(this.lastFrame);
   };
 
@@ -91,7 +91,7 @@
       pts.push(new T.Vector2(Math.max(0.015, r), y));
     }
     var geo = cutawayFront
-      ? new T.LatheGeometry(pts, 24, Math.PI * 0.78, Math.PI * 1.44)
+      ? new T.LatheGeometry(pts, 24, Math.PI * 0.58, Math.PI * 1.08)
       : new T.LatheGeometry(pts, 28);
     var pos = geo.attributes.position;
     for (i = 0; i < pos.count; i++) {
@@ -219,7 +219,7 @@
       this.branchMat = new T.MeshStandardMaterial({ color: 0xb9725a, roughness: 0.48 });
       this.budMat = new T.MeshStandardMaterial({ color: 0xd98a6c, roughness: 0.42, emissive: 0x000000 });
       this.bronchi = buildBronchialTree(T, this.branchMat, this.budMat);
-      this.bronchi.position.set(0.18, 0.02, 0.0);
+      this.bronchi.position.set(0.14, 0.02, 0.08);
       this.rightGroup.add(rightShell, this.bronchi);
       this.rootGroup.add(this.rightGroup);
 
@@ -496,18 +496,38 @@
 
     var leftCol = f.het > 0.05 ? AMBER : BLUE;
     var diaY = cy + 74 * sc + abPx, diaArch = cy + 44 * sc + abPx * 1.12;
+    var rings = "";
+    for (var tr = 0; tr < 5; tr++) {
+      var ty = cy - 90 * sc + tr * 8 * sc;
+      rings += '<line x1="' + (cx - 7 * sc) + '" y1="' + ty + '" x2="' + (cx + 7 * sc) + '" y2="' + ty + '" stroke="' + LINE + '" stroke-width="' + (1.8 * sc) + '"/>';
+    }
+    var rLungPath = 'M ' + (14 * sc) + ' ' + (-56 * sc) +
+      ' C ' + (-8 * sc) + ' ' + (-62 * sc) + ',' + (-44 * sc) + ' ' + (-24 * sc) + ',' + (-46 * sc) + ' ' + (32 * sc) +
+      ' C ' + (-46 * sc) + ' ' + (56 * sc) + ',' + (-26 * sc) + ' ' + (62 * sc) + ',' + (12 * sc) + ' ' + (52 * sc) +
+      ' C ' + (22 * sc) + ' ' + (48 * sc) + ',' + (22 * sc) + ' ' + (-36 * sc) + ',' + (14 * sc) + ' ' + (-56 * sc) + ' Z';
+    var lLungPath = 'M ' + (-14 * sc) + ' ' + (-56 * sc) +
+      ' C ' + (8 * sc) + ' ' + (-62 * sc) + ',' + (44 * sc) + ' ' + (-24 * sc) + ',' + (46 * sc) + ' ' + (32 * sc) +
+      ' C ' + (46 * sc) + ' ' + (56 * sc) + ',' + (26 * sc) + ' ' + (62 * sc) + ',' + (-6 * sc) + ' ' + (52 * sc) +
+      ' C ' + (-2 * sc) + ' ' + (32 * sc) + ',' + (-12 * sc) + ' ' + (20 * sc) + ',' + (-22 * sc) + ' ' + (8 * sc) +
+      ' C ' + (-24 * sc) + ' ' + (-12 * sc) + ',' + (-20 * sc) + ' ' + (-38 * sc) + ',' + (-14 * sc) + ' ' + (-56 * sc) + ' Z';
+    var bronchi2d =
+      '<path d="M ' + (cx - 32 * sc) + ' ' + (cy - 26 * sc) + ' L ' + (cx - 54 * sc) + ' ' + (cy - 34 * sc) +
+        ' M ' + (cx - 32 * sc) + ' ' + (cy - 26 * sc) + ' L ' + (cx - 58 * sc) + ' ' + (cy + 2 * sc) +
+        ' M ' + (cx - 44 * sc) + ' ' + (cy - 12 * sc) + ' L ' + (cx - 48 * sc) + ' ' + (cy + 28 * sc) + '" fill="none" stroke="' + BLUE + '" stroke-width="' + (1.5 * sc) + '" opacity="0.55" stroke-linecap="round"/>';
     this.svg.innerHTML =
-      '<path d="M ' + (cx - 9 * sc) + ' ' + (cy - 114 * sc) + ' L ' + (cx - 9 * sc) + ' ' + (cy - 52 * sc) + ' L ' + (cx - 42 * sc) + ' ' + (cy - 26 * sc) + '" fill="none" stroke="' + INK + '" stroke-width="' + (3.2 * sc) + '" stroke-linecap="round" opacity="0.65"/>' +
-      '<path d="M ' + (cx + 9 * sc) + ' ' + (cy - 114 * sc) + ' L ' + (cx + 9 * sc) + ' ' + (cy - 52 * sc) + ' L ' + (cx + 42 * sc) + ' ' + (cy - 26 * sc) + '" fill="none" stroke="' + INK + '" stroke-width="' + (3.2 * sc) + '" stroke-linecap="round" opacity="0.65"/>' +
-      '<rect x="' + (cx - 15 * sc) + '" y="' + (cy - 102 * sc) + '" width="' + (15 * sc - glotGap * 0.5) + '" height="' + (7 * sc) + '" rx="2" fill="' + (f.closed ? ACCENT : BLUE) + '"/>' +
-      '<rect x="' + (cx + glotGap * 0.5) + '" y="' + (cy - 102 * sc) + '" width="' + (15 * sc - glotGap * 0.5) + '" height="' + (7 * sc) + '" rx="2" fill="' + (f.closed ? ACCENT : BLUE) + '"/>' +
+      '<rect x="' + (cx - 8 * sc) + '" y="' + (cy - 108 * sc) + '" width="' + (16 * sc) + '" height="' + (56 * sc) + '" rx="' + (3 * sc) + '" fill="#e5d9c7" stroke="' + INK + '" stroke-width="' + (1.4 * sc) + '" opacity="0.85"/>' +
+      rings +
+      '<path d="M ' + (cx - 6 * sc) + ' ' + (cy - 54 * sc) + ' L ' + (cx - 34 * sc) + ' ' + (cy - 26 * sc) + ' M ' + (cx + 6 * sc) + ' ' + (cy - 54 * sc) + ' L ' + (cx + 34 * sc) + ' ' + (cy - 26 * sc) + '" fill="none" stroke="' + INK + '" stroke-width="' + (4.5 * sc) + '" stroke-linecap="round" opacity="0.65"/>' +
+      '<rect x="' + (cx - 16 * sc) + '" y="' + (cy - 103 * sc) + '" width="' + (16 * sc - glotGap * 0.5) + '" height="' + (7 * sc) + '" rx="2" fill="' + (f.closed ? ACCENT : BLUE) + '"/>' +
+      '<rect x="' + (cx + glotGap * 0.5) + '" y="' + (cy - 103 * sc) + '" width="' + (16 * sc - glotGap * 0.5) + '" height="' + (7 * sc) + '" rx="2" fill="' + (f.closed ? ACCENT : BLUE) + '"/>' +
       arrow +
-      '<g transform="translate(' + (cx - 48 * sc) + ',' + (cy + 2 * sc) + ') scale(' + expR.toFixed(3) + ',' + (0.94 + 0.14 * expR).toFixed(3) + ')">' +
-        '<ellipse cx="0" cy="0" rx="' + (37 * sc) + '" ry="' + (62 * sc) + '" fill="' + BLUE + '" opacity="0.26" stroke="' + BLUE + '" stroke-width="' + (1.8 * sc) + '"/></g>' +
-      '<g transform="translate(' + (cx + 48 * sc) + ',' + (cy + 2 * sc) + ') scale(' + expL.toFixed(3) + ',' + (0.94 + 0.14 * expL).toFixed(3) + ')">' +
-        '<ellipse cx="0" cy="0" rx="' + (35 * sc) + '" ry="' + (60 * sc) + '" fill="' + leftCol + '" opacity="0.28" stroke="' + leftCol + '" stroke-width="' + (1.8 * sc) + '"/></g>' +
+      '<g transform="translate(' + (cx - 36 * sc) + ',' + (cy + 4 * sc) + ') scale(' + expR.toFixed(3) + ',' + (0.94 + 0.14 * expR).toFixed(3) + ')">' +
+        '<path d="' + rLungPath + '" fill="' + BLUE + '" opacity="0.25" stroke="' + BLUE + '" stroke-width="' + (1.8 * sc) + '"/></g>' +
+      bronchi2d +
+      '<g transform="translate(' + (cx + 36 * sc) + ',' + (cy + 4 * sc) + ') scale(' + expL.toFixed(3) + ',' + (0.94 + 0.14 * expL).toFixed(3) + ')">' +
+        '<path d="' + lLungPath + '" fill="' + leftCol + '" opacity="0.28" stroke="' + leftCol + '" stroke-width="' + (1.8 * sc) + '"/></g>' +
       heart +
-      '<path d="M ' + (cx - 94 * sc) + ' ' + diaY + ' Q ' + cx + ' ' + diaArch + ' ' + (cx + 94 * sc) + ' ' + diaY + '" fill="none" stroke="' + ACCENT + '" stroke-width="' + (4.5 * sc) + '" stroke-linecap="round"/>' +
+      '<path d="M ' + (cx - 94 * sc) + ' ' + diaY + ' Q ' + cx + ' ' + diaArch + ' ' + (cx + 94 * sc) + ' ' + diaY + '" fill="none" stroke="' + ACCENT + '" stroke-width="' + (4.8 * sc) + '" stroke-linecap="round"/>' +
       ribs + belt;
   };
 
