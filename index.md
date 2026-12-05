@@ -16,19 +16,21 @@ redirect_from:
 </section>
 
 
-<section class="home-neuroresp" aria-label="Neuroresp software and interactive simulator">
-  <a class="home-nr-media" href="{{ '/explainers/breathing-simulator/' | relative_url }}" aria-label="Open the interactive breathing simulator">
-    <img src="{{ '/images/neuroresp/neuroresp-home-3d.webp' | relative_url }}" alt="Animated 3D human lungs, ribcage, diaphragm, and beating heart driven by the Neuroresp breathing simulator." width="360" height="362" />
+<section class="home-neuroresp" aria-label="Neuroresp and phrenic software and interactive simulator">
+  <a class="home-nr-media" href="https://brain-body-cognition.github.io/phrenic/" aria-label="Open the interactive breathing simulator">
+    <img src="{{ '/images/neuroresp/neuroresp-home-3d.webp' | relative_url }}" alt="Animated 3D human lungs, ribcage, diaphragm, and beating heart driven by the phrenic breathing simulator." width="360" height="362" />
   </a>
   <div class="home-nr-copy">
-    <h2><a href="{{ '/neuroresp/' | relative_url }}">Neuroresp</a></h2>
-    <p>An open-source Python toolkit and interactive browser simulator for measuring and modelling human breathing across airflow, belts, capnography, ECG, MEG, and fMRI.</p>
+    <h2><a href="{{ '/neuroresp/' | relative_url }}">Neuroresp and phrenic</a></h2>
+    <p>Two open-source Python packages for human breathing: <code>neuroresp</code> measures and cleans breathing in airflow, belts, capnography, ECG, MEG, and fMRI, and its sister package <code>phrenic</code> models the lungs, chest wall, and sensors behind the interactive browser simulator.</p>
     <p class="home-nr-links">
-      <a href="{{ '/explainers/breathing-simulator/' | relative_url }}">Try the live simulator &rarr;</a>
+      <a href="https://brain-body-cognition.github.io/phrenic/">Try the live simulator &rarr;</a>
       <span aria-hidden="true">&middot;</span>
       <a href="{{ '/neuroresp/' | relative_url }}">Overview</a>
       <span aria-hidden="true">&middot;</span>
-      <a href="https://github.com/shanelindsay/neuroresp">GitHub</a>
+      <a href="https://github.com/brain-body-cognition/neuroresp">neuroresp on GitHub</a>
+      <span aria-hidden="true">&middot;</span>
+      <a href="https://github.com/brain-body-cognition/phrenic">phrenic on GitHub</a>
     </p>
   </div>
 </section>
