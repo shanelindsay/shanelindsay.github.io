@@ -67,6 +67,8 @@ Bergen, B. K., Lindsay, S., Matlock, T., & Narayanan, S. (2007). Spatial and lin
 
 ## Under review
 
+Lindsay, S. (2026). Why a single correlation misstates effect variance in within-participant designs. *PsyArXiv*. [DOI](https://doi.org/10.31234/r5spf) · [PDF](https://brain-body-cognition.github.io/papers/lindsay-2026-single-correlation-variance/paper.pdf) · [GitHub](https://github.com/shanelindsay/single-correlation-variance).
+
 Lucas, A. P., O'Connor, R. J., Riggs, K. J., & Lindsay, S. (2026). Tracking the integration of novel words into the mental lexicon: Evidence from mouse movement trajectories. Manuscript under review at *Memory & Cognition*. [PDF]({{ '/papers/Lucas_et_al_2026_novel_words_mouse_tracking.pdf' | relative_url }}) · [PsyArXiv](https://osf.io/preprints/psyarxiv/t5cuh_v1/) · [OSF](https://osf.io/dbyz9/).
 
 Roberts, T. E., Richards, B., Skarratt, P. A., Fischer, M. H., & Lindsay, S. (Under review). Respiratory phase and visuospatial attention: A replication and extension. *Manuscript under review*. [PDF]({{ '/papers/Roberts_et_al_2026_respiratory_phase_visuospatial_attention.pdf' | relative_url }}) · [PsyArXiv](https://osf.io/n5ha3).
