@@ -6,7 +6,7 @@ permalink: /software/
 published: true
 ---
 
-Our open-source tools and harmonised research archives are maintained under the [Brain, Body & Cognition Group](https://brain-body-cognition.github.io/) at [github.com/brain-body-cognition](https://github.com/brain-body-cognition).
+Our open-source tools and harmonised research archives are maintained under [Brain, Body & Cognition](https://brain-body-cognition.github.io/) at [github.com/brain-body-cognition](https://github.com/brain-body-cognition).
 
 <h2 style="display: inline-flex; align-items: center; gap: 0.55rem;"><img src="https://brain-body-cognition.github.io/assets/logos/phrenic-icon-light.svg" alt="" style="display: inline-block; width: auto; height: 26px; margin: 0;" /><span> phrenic</span></h2>
 
