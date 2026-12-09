@@ -1,7 +1,7 @@
 ---
 layout: page
 title: Brain, Body & Cognition Group
-nav_title: BBC Group
+nav_title: Group
 permalink: /lab/
 published: true
 ---
