@@ -44,7 +44,7 @@ redirect_from:
 
 <div class="home-contact" markdown="1">
 
-[Brain, Body & Cognition Group](https://brain-body-cognition.github.io/) &nbsp; [Papers](https://brain-body-cognition.github.io/papers/) &nbsp; [HARP](https://github.com/brain-body-cognition/harp)
+[Brain, Body & Cognition Group](https://brain-body-cognition.github.io/) &nbsp; [Papers](https://brain-body-cognition.github.io/papers/) &nbsp; [GitHub](https://github.com/brain-body-cognition)
 
 [Email](mailto:{{ site.email }}) &nbsp; [University profile]({{ site.university_profile_url }}) &nbsp; [ORCID](https://orcid.org/0000-0002-0068-3468) &nbsp; [Google Scholar]({{ site.google_scholar_url }}) &nbsp; [Worktribe]({{ site.worktribe_url }})
 
