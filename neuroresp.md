@@ -6,7 +6,7 @@ permalink: /neuroresp/
 published: true
 ---
 
-`neuroresp` is an open-source Python toolkit for measuring, cleaning, and denoising human breathing across physiology and brain imaging. Its sister package, [`phrenic`](https://github.com/brain-body-cognition/phrenic), works in the other direction: a mechanistic model of the lungs, chest wall, and recording sensors that also runs the [interactive breathing simulator](https://brain-body-cognition.github.io/phrenic/) in the browser. Both packages run on signal physics and respiratory mechanics in pure NumPy and SciPy, with zero training data and shared BIDS-style files.
+[`neuroresp`](https://brain-body-cognition.github.io/neuroresp/) recovers breathing indirectly from fMRI, MEG, fNIRS and pulse recordings (PPG). Its denoising tools help remove respiratory artefacts from neuroimaging data. [`phrenic`](https://brain-body-cognition.github.io/phrenic/docs/) detects respiratory landmarks, pauses and events in direct sensor recordings and produces HTML quality reports. Its forward model shows how the same breath appears across sensors in the [interactive simulator](https://brain-body-cognition.github.io/phrenic/).
 
 <p class="nr-actions">
   <a class="nr-btn nr-btn-primary" href="https://brain-body-cognition.github.io/phrenic/">Open the interactive simulator &rarr;</a>
@@ -29,7 +29,6 @@ published: true
 
 - **Recover breathing from brain scans:** Extract breath-by-breath timing and phase directly from raw multiband or single-band fMRI slices (`neuroresp extract`), fast-TR motion logs (`neuroresp motion`), chest ECG in MEG/EEG, and continuous MEG head-position coils (`neuroresp meg`).
 - **Remove respiratory artefacts from fMRI:** Build fast phase and slow vascular (`RV` + Birn RRF) regressors for `fMRIPrep`, `nilearn`, and post-`tedana` multi-echo pipelines using nearly BOLD-free Echo 1 (`neuroresp denoise`), and strip thoracic field shifts from framewise displacement before censoring.
-- **Clean peripheral belts and direct airflow:** Separate rail clipping from loose straps, rescue clipped stretches continuously by fusing belt, MRI B0, and ECG traces (`neuroresp fuse` / `fuse_waveforms`), segment four chest-wall movement states on calibrated DC RIP (`neuroresp belt`), and extract relative pauses and calibrated ventilation from spirometry and nasal cannulas (`neuroresp airflow`).
 - **Simulate coupled lung mechanics and sensors with `phrenic`:** Generate paired airflow, nasal pressure, capnography (square wave and two-unit shark-fin), sleep thermistors, dual-band RIP, clipped AC belts, thoracic impedance, ECG, finger PPG, MEG head coils, MRI shifts, and two-pool alveolar/venous CO₂ kinetics and delayed BOLD waves (`phrenic simulate`, `simulate_two_pool_co2`), or project one or two real recordings across unobserved sensors with 90% credible bands and optional age, sex, height, and BMI priors (`replay_sensor_array`).
 
 <figure class="nr-media">
@@ -48,7 +47,7 @@ published: true
 
 ## Install and documentation
 
-Install `neuroresp` in Python 3.11 or newer:
+Install `neuroresp`:
 
 ```sh
 python -m pip install neuroresp
@@ -56,10 +55,16 @@ python -m pip install neuroresp
 
 Install `python -m pip install "neuroresp[meg]"` for raw MEG and EEG readers.
 
-- [neuroresp documentation](https://brain-body-cognition.github.io/neuroresp/): [scientific approach and validation limits](https://brain-body-cognition.github.io/neuroresp/approach/), [CLI usage and Python API](https://brain-body-cognition.github.io/neuroresp/usage/), and [five worked tutorials](https://brain-body-cognition.github.io/neuroresp/tutorials/) (belts and airflow, fMRI extraction and fusion, fMRI denoising and motion, MEG/ECG, and waveform rescue with cross-sensor replay)
+- [neuroresp documentation](https://brain-body-cognition.github.io/neuroresp/) and [usage guide](https://brain-body-cognition.github.io/neuroresp/usage/)
 - [phrenic documentation](https://brain-body-cognition.github.io/phrenic/docs/): [model and real-data calibration](https://brain-body-cognition.github.io/phrenic/docs/model/) and a [lung mechanics and sensors tutorial](https://brain-body-cognition.github.io/phrenic/docs/tutorials/lung-mechanics-and-sensors/)
 - [Interactive breathing simulator](https://brain-body-cognition.github.io/phrenic/) (Live, Snapshot, and [Reconstruct](https://brain-body-cognition.github.io/phrenic/?view=reconstruct) views with 13 presets and real open-access snippets)
 
+## Group resources
+
+[Brain, Body & Cognition Group](https://brain-body-cognition.github.io/) · [Papers](https://brain-body-cognition.github.io/papers/) · [phrenic](https://brain-body-cognition.github.io/phrenic/) · [neuroresp](https://brain-body-cognition.github.io/neuroresp/) · [HARP](https://github.com/brain-body-cognition/harp) · [HERA](https://brain-body-cognition.github.io/#hera)
+
+[Working Paper 2026-01](https://brain-body-cognition.github.io/papers/phrenic-detection-qc/) reports the benchmark for direct respiratory event detection.
+
 ## Citation
 
-Lindsay, S. (2026). *neuroresp: Open-source Python toolkit for measuring and modelling human breathing in neuroimaging and physiology* (Version 0.1.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24832244 · [PyPI](https://pypi.org/project/neuroresp/) · [GitHub](https://github.com/brain-body-cognition/neuroresp)
+Lindsay, S. (2026). *neuroresp: Open-source Python toolkit for measuring and modelling human breathing in neuroimaging and physiology* [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24832244 · [PyPI](https://pypi.org/project/neuroresp/) · [GitHub](https://github.com/brain-body-cognition/neuroresp)

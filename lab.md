@@ -1,25 +1,23 @@
 ---
 layout: page
-title: Breathing, Brain, and Cognition Lab
-nav_title: BBC Lab
+title: Brain, Body & Cognition Group
+nav_title: BBC Group
 permalink: /lab/
 published: true
 ---
 
-The Breathing, Brain, and Cognition (BBC) Lab at the University of Hull investigates how human breathing interacts with brain activity, perception, attention, memory, sleep, and health.
+The [Brain, Body & Cognition Group](https://brain-body-cognition.github.io/) at the University of Hull brings together laboratory experiments, physiological recordings and open research archives.
 
-Breathing is more than gas exchange. Nasal and oral pathways, the phase of each breath, and shifts in respiratory rate and variability are coupled to brain rhythms, autonomic state, and cognitive performance. At the same time, cognitive demands reshape how we breathe.
+## Research themes
 
-## Current themes
+- **Physiology, Breathing & Brain–Body Coupling.** How breathing, cardiac activity, and pupil dynamics interact with attention, memory, brain activity, and health.
+- **Language, Eye Movements, Sleep & Memory.** Word learning and lexical integration, eye tracking in language comprehension and reading, verbal fluency, visual attention, and the role of sleep in memory consolidation.
+- **Physiological Measurement & Neuroimaging Methods.** Recovering breathing from fMRI, MEG, and fNIRS, removing physiological artefacts from brain scans, validating peripheral sensors, and forward modelling of how breathing appears across recording modalities.
+- **Open Data Infrastructure & Quantitative Methods.** Harmonised multi-cohort archives (HARP, HERA), preregistered replications, measurement precision, meta-analysis, and within-participant experimental design.
 
-- **Breathing, eye movements, and attention:** How visual attention, oculomotor dynamics, pupil state, and memory encoding vary across inhalation and exhalation, and how breathing coordinates with cognitive tasks.
-- **Nasal versus oral breathing:** How the route of breathing affects visual search and memory consolidation across wakefulness and rest.
-- **Brain and respiratory coupling:** Using neuroimaging and physiological recordings to study how breathing rhythms and sighs interact with cortical dynamics, arousal, and task performance.
-- **Individual differences and respiratory signatures:** How stable a person's breathing patterns are across days, tasks, and rest, and how respiratory traits relate to cognition, sleep, and health and wellbeing in large cohorts.
+## Software, data and papers
 
-## Methods
-
-We combine laboratory experiments and large neuroimaging and physiological cohorts, using respiratory recording, eye tracking, and brain imaging to study how bodily and neural states shape cognition.
+[phrenic](https://brain-body-cognition.github.io/phrenic/) detects respiratory events in direct recordings and models how breaths appear across sensors in the interactive simulator. [neuroresp](https://brain-body-cognition.github.io/neuroresp/) recovers breathing indirectly from fMRI, MEG, fNIRS and PPG and supports neuroimaging denoising. [HARP](https://github.com/brain-body-cognition/harp) brings together respiratory physiology cohorts. [HERA](https://brain-body-cognition.github.io/#hera), our reading eye-movement archive, is in preparation for public release. The [Papers site](https://brain-body-cognition.github.io/papers/) collects working papers and open web editions.
 
 ## Lab outputs and theses
 

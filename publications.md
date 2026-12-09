@@ -77,8 +77,14 @@ Lindsay, S., & Wibroe, J. (Under review). No evidence that overnight sleep impro
 
 Richards, B., Skarratt, P., Holle, H., & Lindsay, S. (Under review). Stage 2 pre-registered report manuscript: The impact of oral and nasal breathing on visual search performance: A pre-registered replication and extension. *Manuscript under review*. [OSF](https://osf.io/awu5q/).
 
+## Working papers & open web editions
+
+[Browse group papers](https://brain-body-cognition.github.io/papers/), including [Working Paper 2026-01: Sensor-Aware Respiratory Landmark Detection, Timing Uncertainty, and Automated Quality Control Across Modalities](https://brain-body-cognition.github.io/papers/phrenic-detection-qc/).
+
 ## Software
 
-Lindsay, S. (2026). *neuroresp: Open-source Python toolkit for measuring and modelling human breathing in neuroimaging and physiology* (Version 0.1.1) [Computer software]. Zenodo. [DOI](https://doi.org/10.5281/zenodo.24832244) · [Overview]({{ '/neuroresp/' | relative_url }}) · [Documentation](https://brain-body-cognition.github.io/neuroresp/) · [PyPI](https://pypi.org/project/neuroresp/) · [GitHub](https://github.com/brain-body-cognition/neuroresp)
+Lindsay, S. (2026). *neuroresp: Open-source Python toolkit for measuring and modelling human breathing in neuroimaging and physiology* [Computer software]. Zenodo. [DOI](https://doi.org/10.5281/zenodo.24832244) · [Overview]({{ '/neuroresp/' | relative_url }}) · [Documentation](https://brain-body-cognition.github.io/neuroresp/) · [PyPI](https://pypi.org/project/neuroresp/) · [GitHub](https://github.com/brain-body-cognition/neuroresp)
 
-Lindsay, S. (2026). *phrenic: Mechanistic modelling of human breathing across physiological sensors* (Version 0.1.0) [Computer software]. [Interactive simulator](https://brain-body-cognition.github.io/phrenic/) · [Documentation](https://brain-body-cognition.github.io/phrenic/docs/) · [GitHub](https://github.com/brain-body-cognition/phrenic)
+Lindsay, S. (2026). *phrenic: Mechanistic modelling of human breathing across physiological sensors* [Computer software]. [Interactive simulator](https://brain-body-cognition.github.io/phrenic/) · [Documentation](https://brain-body-cognition.github.io/phrenic/docs/) · [GitHub](https://github.com/brain-body-cognition/phrenic)
+
+[HARP: Harmonised Archive of Respiratory Physiology](https://github.com/brain-body-cognition/harp). [Public dataset](https://huggingface.co/datasets/brain-body-cognition/harp-public).

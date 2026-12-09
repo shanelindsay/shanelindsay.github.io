@@ -22,7 +22,7 @@ redirect_from:
   </a>
   <div class="home-nr-copy">
     <h2><a href="{{ '/neuroresp/' | relative_url }}">Neuroresp and phrenic</a></h2>
-    <p>Two open-source Python packages for human breathing: <code>neuroresp</code> measures and cleans breathing in airflow, belts, capnography, ECG, MEG, and fMRI, and its sister package <code>phrenic</code> models the lungs, chest wall, and sensors behind the interactive browser simulator.</p>
+    <p><code>phrenic</code> detects breaths, pauses and events in direct respiratory recordings. Its forward model powers the interactive breathing simulator. <code>neuroresp</code> recovers breathing indirectly from fMRI, MEG, fNIRS and finger pulse recordings (PPG), and provides tools for removing respiratory artefacts from brain scans.</p>
     <p class="home-nr-links">
       <a href="https://brain-body-cognition.github.io/phrenic/">Try the live simulator &rarr;</a>
       <span aria-hidden="true">&middot;</span>
@@ -36,6 +36,8 @@ redirect_from:
 </section>
 
 <div class="home-contact" markdown="1">
+
+[Brain, Body & Cognition Group](https://brain-body-cognition.github.io/) · [Papers](https://brain-body-cognition.github.io/papers/) · [HARP](https://github.com/brain-body-cognition/harp)
 
 [Email](mailto:{{ site.email }}) · [University profile]({{ site.university_profile_url }}) · [ORCID](https://orcid.org/0000-0002-0068-3468) · [Google Scholar]({{ site.google_scholar_url }}) · [Worktribe]({{ site.worktribe_url }})
 
