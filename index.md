@@ -21,12 +21,12 @@ redirect_from:
     <img src="{{ '/images/neuroresp/neuroresp-home-3d.webp' | relative_url }}" alt="Animated 3D human lungs, ribcage, diaphragm, and beating heart driven by the phrenic breathing simulator." width="360" height="362" />
   </a>
   <div class="home-nr-copy">
-    <h2><a href="{{ '/neuroresp/' | relative_url }}">Neuroresp and phrenic</a></h2>
+    <h2><a href="{{ '/software/' | relative_url }}">Neuroresp and phrenic</a></h2>
     <p><code>phrenic</code> detects breaths, pauses and events in direct respiratory recordings. Its forward model powers the interactive breathing simulator. <code>neuroresp</code> recovers breathing indirectly from fMRI, MEG, fNIRS and finger pulse recordings (PPG), and provides tools for removing respiratory artefacts from brain scans.</p>
     <p class="home-nr-links">
       <a href="https://brain-body-cognition.github.io/phrenic/">Try the live simulator &rarr;</a>
       <span aria-hidden="true">&middot;</span>
-      <a href="{{ '/neuroresp/' | relative_url }}">Overview</a>
+      <a href="{{ '/software/' | relative_url }}">Overview</a>
       <span aria-hidden="true">&middot;</span>
       <a href="https://github.com/brain-body-cognition/neuroresp">neuroresp on GitHub</a>
       <span aria-hidden="true">&middot;</span>
