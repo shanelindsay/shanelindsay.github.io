@@ -14,6 +14,13 @@ Our open-source tools and harmonised research archives are maintained under the 
 
 [phrenic web](https://brain-body-cognition.github.io/phrenic/), [Documentation](https://brain-body-cognition.github.io/phrenic/docs/), [GitHub](https://github.com/brain-body-cognition/phrenic), [PyPI](https://pypi.org/project/phrenic/)
 
+
+<p style="margin: 1rem 0 1.4rem;">
+  <a href="https://brain-body-cognition.github.io/phrenic/#mode=explore">
+    <img src="https://raw.githubusercontent.com/brain-body-cognition/phrenic/main/docs/figures/readme_phrenic_web_bedside_monitors.png" alt="phrenic web Bedside and Anaesthesia view with translucent subject and live multiparameter monitor" style="width: 100%; height: auto; border-radius: 8px; border: 1px solid #d8d2c5;" loading="lazy" />
+  </a>
+</p>
+
 ## <img src="https://brain-body-cognition.github.io/assets/logos/neuroresp-icon-light.svg" width="40" height="30" alt="" style="vertical-align: middle"> neuroresp
 
 [`neuroresp`](https://github.com/brain-body-cognition/neuroresp) recovers breathing indirectly from brain scans and pulse sensors (fMRI, MEG, fNIRS, and PPG) and provides tools for removing respiratory artefacts from neuroimaging data.
