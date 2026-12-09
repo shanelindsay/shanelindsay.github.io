@@ -73,7 +73,7 @@ Roberts, T. E., Richards, B., Skarratt, P. A., Fischer, M. H., & Lindsay, S. (Un
 
 Terry, J., et al. (Under review). The fault in our STARS: International evidence that the Statistics Anxiety Rating Scale and the Revised Mathematics Anxiety Rating Scale overlap. *Manuscript under review*. [PDF]({{ '/papers/Terry_et_al_2026_fault_in_our_STARS.pdf' | relative_url }})
 
-Lindsay, S., & Wibroe, J. (Under review). No evidence that overnight sleep improves associative inference. *Manuscript under review*. [PsyArXiv](https://osf.io/preprints/psyarxiv/836jh_v1/).
+Lindsay, S., & Wibroe, J. (Under review). No evidence that overnight sleep improves associative inference. *Manuscript under review*. [PsyArXiv](https://osf.io/preprints/psyarxiv/836jh_v1/) · [GitHub](https://github.com/brain-body-cognition/sleep-associative-inference) · [Zenodo](https://doi.org/10.5281/zenodo.25009472).
 
 Richards, B., Skarratt, P., Holle, H., & Lindsay, S. (Under review). Stage 2 pre-registered report manuscript: The impact of oral and nasal breathing on visual search performance: A pre-registered replication and extension. *Manuscript under review*. [OSF](https://osf.io/awu5q/).
 
