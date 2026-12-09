@@ -8,7 +8,7 @@ published: true
 
 Our open-source tools and harmonised research archives are maintained under the [Brain, Body & Cognition Group](https://brain-body-cognition.github.io/) at [github.com/brain-body-cognition](https://github.com/brain-body-cognition).
 
-## <img src="https://brain-body-cognition.github.io/assets/logos/phrenic-icon-light.svg" width="40" height="30" alt="" style="vertical-align: middle"> phrenic & phrenic web
+<h2 style="display: inline-flex; align-items: center; gap: 0.55rem;"><img src="https://brain-body-cognition.github.io/assets/logos/phrenic-icon-light.svg" alt="" style="display: inline-block; width: auto; height: 26px; margin: 0;" /><span> phrenic</span></h2>
 
 [`phrenic`](https://github.com/brain-body-cognition/phrenic) provides direct respiratory landmark, pause, and event detection with HTML quality reports, alongside mechanistic forward modelling of how breathing appears across physiological sensors and an interactive browser simulator installable as an offline web app (PWA).
 
@@ -21,18 +21,18 @@ Our open-source tools and harmonised research archives are maintained under the 
   </a>
 </p>
 
-## <img src="https://brain-body-cognition.github.io/assets/logos/neuroresp-icon-light.svg" width="40" height="30" alt="" style="vertical-align: middle"> neuroresp
+<h2 style="display: inline-flex; align-items: center; gap: 0.55rem;"><img src="https://brain-body-cognition.github.io/assets/logos/neuroresp-icon-light.svg" alt="" style="display: inline-block; width: auto; height: 26px; margin: 0;" /><span> neuroresp</span></h2>
 
 [`neuroresp`](https://github.com/brain-body-cognition/neuroresp) recovers breathing indirectly from brain scans and pulse sensors (fMRI, MEG, fNIRS, and PPG) and provides tools for removing respiratory artefacts from neuroimaging data.
 
 [Documentation](https://brain-body-cognition.github.io/neuroresp/), [Respiratory Motion Explainer](https://brain-body-cognition.github.io/neuroresp/explainers/respiratory-motion/), [GitHub](https://github.com/brain-body-cognition/neuroresp), [PyPI](https://pypi.org/project/neuroresp/), [Zenodo DOI](https://doi.org/10.5281/zenodo.24832244)
 
-## <img src="https://brain-body-cognition.github.io/assets/logos/harp-icon-light.svg" width="40" height="30" alt="" style="vertical-align: middle"> HARP
+<h2 style="display: inline-flex; align-items: center; gap: 0.55rem;"><img src="https://brain-body-cognition.github.io/assets/logos/harp-icon-light.svg" alt="" style="display: inline-block; width: auto; height: 26px; margin: 0;" /><span> HARP</span></h2>
 
 *Harmonised Archive of Respiratory Physiology*: a Parquet, DuckDB, and BIDS-physio archive unifying open and local-completion respiratory cohorts with queryable study designs and machine-checked errata.
 
 [Public dataset on Hugging Face](https://huggingface.co/datasets/brain-body-cognition/harp-public), [GitHub](https://github.com/brain-body-cognition/harp)
 
-## <img src="https://brain-body-cognition.github.io/assets/logos/hera-icon-light.svg" width="40" height="30" alt="" style="vertical-align: middle"> HERA
+<h2 style="display: inline-flex; align-items: center; gap: 0.55rem;"><img src="https://brain-body-cognition.github.io/assets/logos/hera-icon-light.svg" alt="" style="display: inline-block; width: auto; height: 26px; margin: 0;" /><span> HERA</span></h2>
 
 *Harmonised Eye-tracking & Reading Archive*: a companion Parquet and DuckDB archive unifying reading eye-movement corpora, lexical norms, and study designs across R, Python, and Julia (public release in preparation).
