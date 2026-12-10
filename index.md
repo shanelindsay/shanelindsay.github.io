@@ -16,13 +16,13 @@ redirect_from:
 </section>
 
 
-<section class="home-neuroresp" aria-label="Neuroresp and phrenic software and interactive simulator">
+<section class="home-neuroresp" aria-label="Research software and interactive simulators">
   <a class="home-nr-media" href="https://brain-body-cognition.github.io/phrenic/" aria-label="Open the interactive breathing simulator">
     <img src="{{ '/images/neuroresp/neuroresp-home-3d.webp' | relative_url }}" alt="Animated 3D human lungs, ribcage, diaphragm, and beating heart driven by the phrenic breathing simulator." width="360" height="362" />
   </a>
   <div class="home-nr-copy">
-    <h2><a href="{{ '/software/' | relative_url }}">phrenic and neuroresp</a></h2>
-    <p><code>phrenic</code> detects breaths, pauses and events in direct respiratory recordings. Its forward model powers the interactive breathing simulator. <code>neuroresp</code> recovers breathing indirectly from fMRI, MEG, fNIRS and finger pulse recordings (PPG), and provides tools for removing respiratory artefacts from brain scans.</p>
+    <h2><a href="{{ '/software/' | relative_url }}">phrenic, neuroresp and GenMA</a></h2>
+    <p><code>phrenic</code> detects breaths, pauses and events in direct respiratory recordings. Its forward model powers the interactive breathing simulator. <code>neuroresp</code> recovers breathing indirectly from fMRI, MEG, fNIRS and finger pulse recordings (PPG), and provides tools for removing respiratory artefacts from brain scans. <code>GenMA</code> models experimental design, measurement and publication selection in meta-analysis.</p>
     <p class="home-nr-links">
       <a href="https://brain-body-cognition.github.io/phrenic/">phrenic Lab &rarr;</a>
       <span aria-hidden="true"></span>
@@ -31,6 +31,10 @@ redirect_from:
       <a href="https://github.com/brain-body-cognition/phrenic">phrenic on GitHub</a>
       <span aria-hidden="true"></span>
       <a href="https://github.com/brain-body-cognition/neuroresp">neuroresp on GitHub</a>
+      <span aria-hidden="true"></span>
+      <a href="https://brain-body-cognition.github.io/genma-lab/">GenMA Lab &rarr;</a>
+      <span aria-hidden="true"></span>
+      <a href="https://brain-body-cognition.github.io/outputs/genma/">GenMA software</a>
     </p>
   </div>
 </section>
