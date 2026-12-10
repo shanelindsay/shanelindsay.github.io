@@ -29,7 +29,7 @@ Our open-source tools and harmonised research archives are maintained under [Bra
 
 <h2 style="display: inline-flex; align-items: center; gap: 0.55rem;"><img src="https://brain-body-cognition.github.io/assets/logos/genma-icon-light.svg" alt="" style="display: inline-block; width: auto; height: 26px; margin: 0;" /><span> GenMA</span></h2>
 
-[GenMA](https://github.com/brain-body-cognition/GenMA) is a Python package for generative meta-analysis of experimental contrasts using study-level test statistics and information about experimental sensitivity. It provides Bayesian model averaging, participant-level simulation, statistical power and replication prediction.
+GenMA models how scientific evidence is generated, from measurement and experimental design through statistical analysis, reporting and publication selection. The Python package currently focuses on synthesising experimental effects across independent-groups, repeated-measures and factorial designs. It provides Bayesian model averaging, participant-level simulation, statistical power and replication prediction.
 
 [GenMA Lab](https://brain-body-cognition.github.io/genma-lab/), [GitHub](https://github.com/brain-body-cognition/GenMA), [Software record & DOI](https://brain-body-cognition.github.io/outputs/genma/)
 

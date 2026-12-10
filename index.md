@@ -22,7 +22,7 @@ redirect_from:
   </a>
   <div class="home-nr-copy">
     <h2><a href="{{ '/software/' | relative_url }}">phrenic, neuroresp and GenMA</a></h2>
-    <p><code>phrenic</code> detects breaths, pauses and events in direct respiratory recordings. Its forward model powers the interactive breathing simulator. <code>neuroresp</code> recovers breathing indirectly from fMRI, MEG, fNIRS and finger pulse recordings (PPG), and provides tools for removing respiratory artefacts from brain scans. <code>GenMA</code> models experimental design, measurement and publication selection in meta-analysis.</p>
+    <p><code>phrenic</code> detects breaths, pauses and events in direct respiratory recordings. Its forward model powers the interactive breathing simulator. <code>neuroresp</code> recovers breathing indirectly from fMRI, MEG, fNIRS and finger pulse recordings (PPG), and provides tools for removing respiratory artefacts from brain scans. <code>GenMA</code> models how scientific evidence is generated, from measurement and experimental design through analysis, reporting and publication selection.</p>
     <p class="home-nr-links">
       <a href="https://brain-body-cognition.github.io/phrenic/">phrenic Lab &rarr;</a>
       <span aria-hidden="true"></span>
