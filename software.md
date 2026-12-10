@@ -27,7 +27,7 @@ Our open-source tools and harmonised research archives are maintained under [Bra
 
 [Documentation](https://brain-body-cognition.github.io/neuroresp/), [Respiratory Motion Explainer](https://brain-body-cognition.github.io/neuroresp/explainers/respiratory-motion/), [GitHub](https://github.com/brain-body-cognition/neuroresp), [PyPI](https://pypi.org/project/neuroresp/), [Zenodo DOI](https://doi.org/10.5281/zenodo.24832244)
 
-## GenMA
+<h2 style="display: inline-flex; align-items: center; gap: 0.55rem;"><img src="https://brain-body-cognition.github.io/assets/logos/genma-icon-light.svg" alt="" style="display: inline-block; width: auto; height: 26px; margin: 0;" /><span> GenMA</span></h2>
 
 [GenMA](https://github.com/brain-body-cognition/GenMA) is a Python package for generative meta-analysis of experimental contrasts using study-level test statistics and information about experimental sensitivity. It provides Bayesian model averaging, participant-level simulation, statistical power and replication prediction.
 
