@@ -12,12 +12,12 @@ Our open-source tools and harmonised research archives are maintained under [Bra
 
 [`phrenic`](https://github.com/brain-body-cognition/phrenic) provides direct respiratory landmark, pause, and event detection with HTML quality reports, alongside mechanistic forward modelling of how breathing appears across physiological sensors and an interactive browser simulator installable as an offline web app (PWA).
 
-[phrenic web](https://brain-body-cognition.github.io/phrenic/), [Documentation](https://brain-body-cognition.github.io/phrenic/docs/), [GitHub](https://github.com/brain-body-cognition/phrenic), [PyPI](https://pypi.org/project/phrenic/)
+[phrenic Lab](https://brain-body-cognition.github.io/phrenic/), [Documentation](https://brain-body-cognition.github.io/phrenic/docs/), [GitHub](https://github.com/brain-body-cognition/phrenic), [PyPI](https://pypi.org/project/phrenic/)
 
 
 <p style="margin: 1rem 0 1.4rem;">
   <a href="https://brain-body-cognition.github.io/phrenic/#mode=explore&story=bedside&state=quiet&disp=monitors">
-    <img src="https://raw.githubusercontent.com/brain-body-cognition/phrenic/main/docs/figures/readme_phrenic_web_bedside_monitors.png" alt="phrenic web Bedside and Anaesthesia view with translucent subject and live multiparameter monitor" style="width: 100%; height: auto; border-radius: 8px; border: 1px solid #d8d2c5;" loading="lazy" />
+    <img src="https://raw.githubusercontent.com/brain-body-cognition/phrenic/main/docs/figures/readme_phrenic_web_bedside_monitors.png" alt="phrenic Lab Bedside and Anaesthesia view with translucent subject and live multiparameter monitor" style="width: 100%; height: auto; border-radius: 8px; border: 1px solid #d8d2c5;" loading="lazy" />
   </a>
 </p>
 

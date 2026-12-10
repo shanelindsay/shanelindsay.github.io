@@ -24,7 +24,7 @@ redirect_from:
     <h2><a href="{{ '/software/' | relative_url }}">phrenic and neuroresp</a></h2>
     <p><code>phrenic</code> detects breaths, pauses and events in direct respiratory recordings. Its forward model powers the interactive breathing simulator. <code>neuroresp</code> recovers breathing indirectly from fMRI, MEG, fNIRS and finger pulse recordings (PPG), and provides tools for removing respiratory artefacts from brain scans.</p>
     <p class="home-nr-links">
-      <a href="https://brain-body-cognition.github.io/phrenic/">phrenic web &rarr;</a>
+      <a href="https://brain-body-cognition.github.io/phrenic/">phrenic Lab &rarr;</a>
       <span aria-hidden="true"></span>
       <a href="{{ '/software/' | relative_url }}">Overview</a>
       <span aria-hidden="true"></span>
@@ -37,8 +37,8 @@ redirect_from:
 
 
 <figure class="home-pw-showcase" style="width: min(calc(100% - 40px), 960px); margin: 1.4rem auto 2rem; text-align: center;">
-  <a href="https://brain-body-cognition.github.io/phrenic/#mode=lab" aria-label="Open phrenic web Lab Monitors view">
-    <img src="https://raw.githubusercontent.com/brain-body-cognition/phrenic/main/docs/figures/readme_phrenic_web_lab_monitors.png" alt="phrenic web Lab view showing aligned spirometer, RIP, MRI belt, capnograph, and ECG monitors alongside 3D anatomy and respiratory loops" style="width: 100%; height: auto; border-radius: 8px; border: 1px solid #d8d2c5; box-shadow: 0 4px 18px rgba(11, 30, 51, 0.08);" loading="lazy" />
+  <a href="https://brain-body-cognition.github.io/phrenic/#mode=lab" aria-label="Open phrenic Lab Monitors view">
+    <img src="https://raw.githubusercontent.com/brain-body-cognition/phrenic/main/docs/figures/readme_phrenic_web_lab_monitors.png" alt="phrenic Lab view showing aligned spirometer, RIP, MRI belt, capnograph, and ECG monitors alongside 3D anatomy and respiratory loops" style="width: 100%; height: auto; border-radius: 8px; border: 1px solid #d8d2c5; box-shadow: 0 4px 18px rgba(11, 30, 51, 0.08);" loading="lazy" />
   </a>
 </figure>
 

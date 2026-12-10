@@ -82,11 +82,11 @@ Richards, B., Skarratt, P., Holle, H., & Lindsay, S. (Under review). Stage 2 pre
 
 Lindsay, S. (2026). Distinguishing recent from remote memory through cue generalisation. *Brain, Body & Cognition Working Paper 2026-02*. [Read](https://brain-body-cognition.github.io/papers/recent-remote-cue-generalisation/), [PDF](https://brain-body-cognition.github.io/papers/recent-remote-cue-generalisation/paper.pdf), [Target article](https://doi.org/10.1017/s0140525x26107523)
 
-Lindsay, S. (2026). Sensor-Aware Respiratory Landmark Detection, Timing Uncertainty, and Automated Quality Control Across Modalities. *Brain, Body & Cognition Working Paper 2026-01*. [Read](https://brain-body-cognition.github.io/papers/phrenic-detection-qc/), [PDF](https://brain-body-cognition.github.io/papers/phrenic-detection-qc/paper.pdf), [phrenic web](https://brain-body-cognition.github.io/phrenic/), [Code](https://github.com/brain-body-cognition/phrenic)
+Lindsay, S. (2026). Sensor-Aware Respiratory Landmark Detection, Timing Uncertainty, and Automated Quality Control Across Modalities. *Brain, Body & Cognition Working Paper 2026-01*. [Read](https://brain-body-cognition.github.io/papers/phrenic-detection-qc/), [PDF](https://brain-body-cognition.github.io/papers/phrenic-detection-qc/paper.pdf), [phrenic Lab](https://brain-body-cognition.github.io/phrenic/), [Code](https://github.com/brain-body-cognition/phrenic)
 
 ## Software & data
 
-Lindsay, S. (2026). *phrenic: Mechanistic modelling and detection of human breathing across physiological sensors* [Computer software]. [phrenic web](https://brain-body-cognition.github.io/phrenic/), [Overview]({{ '/software/' | relative_url }}), [Documentation](https://brain-body-cognition.github.io/phrenic/docs/), [GitHub](https://github.com/brain-body-cognition/phrenic), [PyPI](https://pypi.org/project/phrenic/)
+Lindsay, S. (2026). *phrenic: Mechanistic modelling and detection of human breathing across physiological sensors* [Computer software]. [phrenic Lab](https://brain-body-cognition.github.io/phrenic/), [Overview]({{ '/software/' | relative_url }}), [Documentation](https://brain-body-cognition.github.io/phrenic/docs/), [GitHub](https://github.com/brain-body-cognition/phrenic), [PyPI](https://pypi.org/project/phrenic/)
 
 Lindsay, S. (2026). *neuroresp: Open-source Python toolkit for measuring and modelling human breathing in neuroimaging and physiology* [Computer software]. Zenodo. [DOI](https://doi.org/10.5281/zenodo.24832244), [Overview]({{ '/software/' | relative_url }}), [Documentation](https://brain-body-cognition.github.io/neuroresp/), [PyPI](https://pypi.org/project/neuroresp/), [GitHub](https://github.com/brain-body-cognition/neuroresp)
 
