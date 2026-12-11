@@ -25,8 +25,6 @@ redirect_from:
     <p>I develop open research tools and harmonised data archives for studying human physiology and cognition, and for synthesising evidence across experiments.</p>
     <p class="home-nr-links">
       <a href="{{ '/software/' | relative_url }}">Software &amp; Data &rarr;</a>
-      <span aria-hidden="true"></span>
-      <a href="https://brain-body-cognition.github.io/">Brain, Body &amp; Cognition &rarr;</a>
     </p>
   </div>
 </section>
@@ -35,7 +33,7 @@ redirect_from:
   <img src="https://www.hull.ac.uk/image-library/staff/dr-shane-lindsay.x2e14b294.jpeg" alt="Shane Lindsay" width="80" height="80" loading="lazy" style="display: block; flex: 0 0 auto; width: clamp(58px, 12vw, 80px); height: auto; aspect-ratio: 1; object-fit: cover; object-position: center 30%; border-radius: 8px; margin: 0;" />
   <div style="flex: 1; min-width: 0;">
     <h2 id="home-about-title" style="margin: 0 0 .3rem;">About</h2>
-    <p style="margin: 0 0 .5rem;">I lead the <a href="https://brain-body-cognition.github.io/">Brain, Body &amp; Cognition Group</a> at the University of Hull.</p>
+    <p style="margin: 0 0 .5rem;">I lead the Brain, Body &amp; Cognition Group at the University of Hull.</p>
     <div class="home-contact" style="margin: 0; padding: 0; border: 0; text-align: left;">
       <p style="display: flex; flex-wrap: wrap; gap: .2rem .75rem; margin: 0 0 .3rem;">
         <a href="https://brain-body-cognition.github.io/">Brain, Body &amp; Cognition</a>
