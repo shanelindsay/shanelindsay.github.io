@@ -51,8 +51,6 @@ HaRD, HERA, HARP and GenMA provide common foundations for organising experimenta
 
 [Public dataset](https://huggingface.co/datasets/brain-body-cognition/harp-public), [GitHub](https://github.com/brain-body-cognition/harp)
 
-Both archives share redistributable research data and allow researchers to incorporate further studies locally using the same specification.
-
 <h3 style="display: inline-flex; align-items: center; gap: 0.55rem;"><img src="https://brain-body-cognition.github.io/assets/logos/genma-icon-light.svg" alt="" style="display: inline-block; width: auto; height: 26px; margin: 0;" /><span> GenMA</span></h3>
 
 *Generative Meta-Analysis* models how scientific effects generate the evidence reported across different experiments. The Python package synthesises study results while accounting for experimental design, measurement, statistical analysis and publication selection.
