@@ -9,7 +9,7 @@ redirect_from:
 
 I teach research methods, statistics, the psychology of AI, and the psychology of language at the University of Hull.
 
-## Research Skills 2
+## Statistical Thinking in Practice
 
 I lead this first year module in quantitative research methods, experimental design, and statistical analysis.
 
