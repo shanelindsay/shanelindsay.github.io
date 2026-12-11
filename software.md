@@ -56,3 +56,10 @@ HaRD, HERA, HARP and GenMA provide common foundations for organising experimenta
 *Generative Meta-Analysis* models how scientific effects generate the evidence reported across different experiments. The Python package synthesises study results while accounting for experimental design, measurement, statistical analysis and publication selection.
 
 [GenMA Lab](https://brain-body-cognition.github.io/genma-lab/), [GitHub](https://github.com/brain-body-cognition/GenMA)
+
+<figure style="margin: 1rem 0 1.4rem;">
+  <a href="https://brain-body-cognition.github.io/genma-lab/">
+    <img src="https://brain-body-cognition.github.io/assets/genma-lab.png" alt="GenMA Lab compares two funnel plots for the same simulated studies, using conventional and design-based standard errors" width="1440" height="1140" style="display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid #d8d2c5;" loading="lazy" />
+  </a>
+  <figcaption>GenMA Lab: the same simulated studies can produce very different funnel plots depending on how study precision is calculated.</figcaption>
+</figure>
