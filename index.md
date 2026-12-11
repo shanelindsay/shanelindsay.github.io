@@ -31,6 +31,14 @@ redirect_from:
   </div>
 </section>
 
+<section aria-labelledby="home-about-title" style="display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.4rem; margin: 2rem 0 1rem;">
+  <img src="https://www.hull.ac.uk/image-library/staff/dr-shane-lindsay.x2e14b294.jpeg" alt="Shane Lindsay" width="96" height="96" loading="lazy" style="display: block; width: 96px; height: 96px; object-fit: cover; object-position: center 30%; border-radius: 8px; margin: 0;" />
+  <div style="flex: 1 1 14rem;">
+    <h2 id="home-about-title" style="margin: 0 0 .4rem;">About</h2>
+    <p style="margin: 0;">I lead the <a href="https://brain-body-cognition.github.io/">Brain, Body &amp; Cognition Group</a> at the University of Hull.</p>
+  </div>
+</section>
+
 <div class="home-contact" markdown="1">
 
 [Brain, Body & Cognition](https://brain-body-cognition.github.io/) &nbsp; [Papers](https://brain-body-cognition.github.io/papers/) &nbsp; [GitHub](https://github.com/brain-body-cognition)
