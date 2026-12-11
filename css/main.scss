@@ -189,7 +189,7 @@ h1 { font-size: clamp(42px, 4.2vw, 64px); font-weight: 600; letter-spacing: -.03
 .nav-links { font-size: 15px; column-gap: 18px; }
 .nav-links a { white-space: nowrap; }
 
-/* The homepage is a composition of illustrated lettering, a note and a brain. */
+/* Homepage introduction and illustration. */
 .page-shane-lindsay,
 .page-research-assistantship-scheme {
   background: var(--paper) url("{{ '/images/generated/site-texture.webp' | relative_url }}") center top / cover;
@@ -202,8 +202,9 @@ h1 { font-size: clamp(42px, 4.2vw, 64px); font-weight: 600; letter-spacing: -.03
 .page-shane-lindsay .brand-art { width: 100%; }
 .page-shane-lindsay .nav-links { justify-content: flex-start; gap: 12px 36px; font-size: 18px; }
 .home-composition { display: grid; grid-template-columns: 40% 60%; align-items: center; width: 92%; max-width: 1536px; margin: 42px auto 0; }
-.home-introduction { position: relative; z-index: 1; transform: rotate(-2deg); }
-.intro-note { width: 100%; height: auto; }
+.home-introduction { padding-inline: clamp(.3rem, 2vw, 2rem); font-family: var(--font-display); font-size: clamp(20px, 2.05vw, 31px); line-height: 1.42; }
+.home-introduction p { margin: 0 0 .65em; }
+.home-introduction p:last-child { margin-bottom: 0; }
 .home-brain { width: 100%; height: auto; transform: rotate(1deg); }
 .home-contact { width: 88%; max-width: 1440px; margin: 28px auto 36px; font-size: 17px; line-height: 2; }
 .home-contact p { margin: 0; }

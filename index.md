@@ -10,9 +10,10 @@ redirect_from:
 
 <section class="home-composition" aria-label="About my work">
   <div class="home-introduction">
-    <img class="intro-note" src="{{ '/images/collage/introduction-note.png' | relative_url }}" alt="I am a Lecturer in Psychology at the University of Hull. I study how breathing shapes human cognition, memory, language, and health." width="1448" height="1086" />
+    <p>I’m a lecturer in psychology at the University of Hull.</p>
+    <p>My research interests include breathing and cognition, word learning and memory, and statistical methods and metascience.</p>
   </div>
-  <img class="home-brain" src="{{ '/images/collage/brain-language.png' | relative_url }}" alt="A cut-paper and vintage engraving collage of a brain, lungs, eye, physiological waveform, and the words breathing, cognition, memory, health, and open science." width="1536" height="1024" fetchpriority="high" />
+  <img class="home-brain" src="{{ '/images/collage/brain-wordless.png' | relative_url }}" alt="Cut-paper collage of a brain, lungs, an eye and a breathing trace" width="1536" height="1024" fetchpriority="high" />
 </section>
 
 
