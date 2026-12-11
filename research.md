@@ -5,7 +5,7 @@ permalink: /research/
 published: true
 ---
 
-I lead the [Brain, Body & Cognition Group](https://brain-body-cognition.github.io/) at the University of Hull, where we study how breathing interacts with attention and memory. My background is in psycholinguistics, particularly word learning and the role of sleep in memory. My methodological interests include meta-analysis and the design and analysis of within-participant experiments.
+I lead the [Brain, Body & Cognition Group](https://brain-body-cognition.github.io/) at the University of Hull. My background is in psycholinguistics, particularly word learning and the role of sleep in memory. My methodological interests include meta-analysis and the design and analysis of within-participant experiments.
 
 ## Breathing, brain, and cognition
 
