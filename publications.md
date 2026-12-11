@@ -66,6 +66,8 @@ Bergen, B. K., Lindsay, S., Matlock, T., & Narayanan, S. (2007). Spatial and lin
 
 ## Preprints & under review
 
+Lindsay, S. (2026). Publication bias corrections fail for within-participant standardised mean differences.
+
 Lindsay, S. (2026). Why a single correlation misstates effect variance in within-participant designs. *PsyArXiv*. [PsyArXiv](https://www.psyarxiv.org/preprint/r5spf/v1), [Abstract](https://brain-body-cognition.github.io/papers/lindsay-2026-single-correlation-variance/), [PDF](https://brain-body-cognition.github.io/papers/lindsay-2026-single-correlation-variance/paper.pdf), [GitHub](https://github.com/shanelindsay/single-correlation-variance)
 
 Lucas, A. P., O'Connor, R. J., Riggs, K. J., & Lindsay, S. (2026). Tracking the integration of novel words into the mental lexicon: Evidence from mouse movement trajectories. Manuscript under review at *Memory & Cognition*. [PsyArXiv](https://www.psyarxiv.org/preprint/t5cuh/v1), [Abstract](https://brain-body-cognition.github.io/papers/lucas-2026-novel-words-mouse-tracking/), [PDF](https://brain-body-cognition.github.io/papers/lucas-2026-novel-words-mouse-tracking/paper.pdf), [OSF](https://osf.io/dbyz9/)
