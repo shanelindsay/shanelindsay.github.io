@@ -16,35 +16,20 @@ redirect_from:
 </section>
 
 
-<section class="home-neuroresp" aria-label="Research software and interactive simulators">
-  <a class="home-nr-media" href="https://brain-body-cognition.github.io/phrenic/" aria-label="Open the interactive breathing simulator">
-    <img src="{{ '/images/neuroresp/neuroresp-home-3d.webp' | relative_url }}" alt="Animated 3D human lungs, ribcage, diaphragm, and beating heart driven by the phrenic breathing simulator." width="360" height="362" />
+<section class="home-neuroresp" aria-label="Research software and data">
+  <a class="home-nr-media" href="{{ '/software/' | relative_url }}" aria-label="Explore my research software and data">
+    <img src="{{ '/images/neuroresp/neuroresp-home-3d.webp' | relative_url }}" alt="Animated 3D human lungs, ribcage, diaphragm and heart driven by the phrenic breathing simulator." width="360" height="362" />
   </a>
   <div class="home-nr-copy">
-    <h2><a href="{{ '/software/' | relative_url }}">phrenic, neuroresp and GenMA</a></h2>
-    <p><code>phrenic</code> detects breaths, pauses and events in direct respiratory recordings. Its forward model powers the interactive breathing simulator. <code>neuroresp</code> recovers breathing indirectly from fMRI, MEG, fNIRS and finger pulse recordings (PPG), and provides tools for removing respiratory artefacts from brain scans. <code>GenMA</code> models how scientific evidence is generated, from measurement and experimental design through analysis, reporting and publication selection.</p>
+    <h2><a href="{{ '/software/' | relative_url }}">Research software and data</a></h2>
+    <p>I develop open research tools and harmonised data archives for studying human physiology and cognition, and for synthesising evidence across experiments.</p>
     <p class="home-nr-links">
-      <a href="https://brain-body-cognition.github.io/phrenic/">phrenic Lab &rarr;</a>
+      <a href="{{ '/software/' | relative_url }}">Software &amp; Data &rarr;</a>
       <span aria-hidden="true"></span>
-      <a href="{{ '/software/' | relative_url }}">Overview</a>
-      <span aria-hidden="true"></span>
-      <a href="https://github.com/brain-body-cognition/phrenic">phrenic on GitHub</a>
-      <span aria-hidden="true"></span>
-      <a href="https://github.com/brain-body-cognition/neuroresp">neuroresp on GitHub</a>
-      <span aria-hidden="true"></span>
-      <a href="https://brain-body-cognition.github.io/genma-lab/">GenMA Lab &rarr;</a>
-      <span aria-hidden="true"></span>
-      <a href="https://brain-body-cognition.github.io/outputs/genma/">GenMA software</a>
+      <a href="https://brain-body-cognition.github.io/">Brain, Body &amp; Cognition &rarr;</a>
     </p>
   </div>
 </section>
-
-
-<figure class="home-pw-showcase" style="width: min(calc(100% - 40px), 960px); margin: 1.4rem auto 2rem; text-align: center;">
-  <a href="https://brain-body-cognition.github.io/phrenic/#mode=lab" aria-label="Open phrenic Lab Monitors view">
-    <img src="https://raw.githubusercontent.com/brain-body-cognition/phrenic/main/docs/figures/readme_phrenic_web_lab_monitors.png" alt="phrenic Lab view showing aligned spirometer, RIP, MRI belt, capnograph, and ECG monitors alongside 3D anatomy and respiratory loops" style="width: 100%; height: auto; border-radius: 8px; border: 1px solid #d8d2c5; box-shadow: 0 4px 18px rgba(11, 30, 51, 0.08);" loading="lazy" />
-  </a>
-</figure>
 
 <div class="home-contact" markdown="1">
 
