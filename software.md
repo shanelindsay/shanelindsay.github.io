@@ -27,7 +27,7 @@ Our open-source tools and harmonised research archives are maintained under [Bra
 
 [`neuroresp`](https://github.com/brain-body-cognition/neuroresp) recovers breathing indirectly from brain scans and pulse sensors (fMRI, MEG, fNIRS, and PPG) and provides tools for removing respiratory artefacts from neuroimaging data.
 
-[Documentation](https://brain-body-cognition.github.io/neuroresp/), [Respiratory Motion Explainer](https://brain-body-cognition.github.io/neuroresp/explainers/respiratory-motion/), [GitHub](https://github.com/brain-body-cognition/neuroresp), [PyPI](https://pypi.org/project/neuroresp/), [Zenodo DOI](https://doi.org/10.5281/zenodo.24832244)
+[Documentation](https://brain-body-cognition.github.io/neuroresp/), [Respiratory Motion Explainer](https://brain-body-cognition.github.io/neuroresp/explainers/respiratory-motion/), [GitHub](https://github.com/brain-body-cognition/neuroresp), [PyPI](https://pypi.org/project/neuroresp/)
 
 ## Research infrastructure
 
@@ -37,7 +37,7 @@ HaRD, HERA, HARP and GenMA provide common foundations for organising experimenta
 
 *Harmonised Research Data*: a specification and Python toolkit for representing research data, experimental designs and statistical results, from individual experiments to multi-study archives.
 
-[Specification and tools](https://github.com/brain-body-cognition/hard), [Releases](https://github.com/brain-body-cognition/hard/releases)
+[Specification and tools](https://github.com/brain-body-cognition/hard)
 
 <h3 style="display: inline-flex; align-items: center; gap: 0.55rem;"><img src="https://brain-body-cognition.github.io/assets/logos/hera-icon-light.svg" alt="" style="display: inline-block; width: auto; height: 26px; margin: 0;" /><span> HERA</span></h3>
 
@@ -57,4 +57,4 @@ Both archives share redistributable research data and allow researchers to incor
 
 *Generative Meta-Analysis* models how scientific effects generate the evidence reported across different experiments. The Python package synthesises study results while accounting for experimental design, measurement, statistical analysis and publication selection.
 
-[GenMA Lab](https://brain-body-cognition.github.io/genma-lab/), [GitHub](https://github.com/brain-body-cognition/GenMA), [Software record](https://brain-body-cognition.github.io/outputs/genma/)
+[GenMA Lab](https://brain-body-cognition.github.io/genma-lab/), [GitHub](https://github.com/brain-body-cognition/GenMA)
