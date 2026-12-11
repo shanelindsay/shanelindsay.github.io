@@ -66,7 +66,7 @@ Bergen, B. K., Lindsay, S., Matlock, T., & Narayanan, S. (2007). Spatial and lin
 
 ## Preprints & under review
 
-Lindsay, S. (2026). Publication bias corrections fail for within-participant standardised mean differences.
+Lindsay, S. (2026). Publication bias corrections fail for within-participant standardised mean differences. [PsyArXiv](https://www.psyarxiv.org/preprint/7uq8w/v1), [DOI](https://doi.org/10.31234/7uq8w_v1)
 
 Lindsay, S. (2026). Why a single correlation misstates effect variance in within-participant designs. *PsyArXiv*. [PsyArXiv](https://www.psyarxiv.org/preprint/r5spf/v1), [Abstract](https://brain-body-cognition.github.io/papers/lindsay-2026-single-correlation-variance/), [PDF](https://brain-body-cognition.github.io/papers/lindsay-2026-single-correlation-variance/paper.pdf), [GitHub](https://github.com/shanelindsay/single-correlation-variance)
 
