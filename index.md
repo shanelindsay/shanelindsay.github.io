@@ -17,6 +17,12 @@ redirect_from:
 </section>
 
 
+<section aria-labelledby="home-recent-paper">
+  <h2 id="home-recent-paper">Recent paper</h2>
+  <p><a href="https://brain-body-cognition.github.io/outputs/roberts-2026-respiratory-phase-attention/">Respiratory phase and visuospatial attention: A replication and extension</a><br />
+  Roberts, Richards, Skarratt, Fischer &amp; Lindsay. Accepted at <em>Psychological Research</em>.</p>
+</section>
+
 <section class="home-neuroresp" aria-label="Research software and data">
   <a class="home-nr-media" href="{{ '/software/' | relative_url }}" aria-label="Explore my research software and data">
     <img src="{{ '/images/neuroresp/neuroresp-home-3d.webp' | relative_url }}" alt="Animated 3D human lungs, ribcage, diaphragm and heart driven by the phrenic breathing simulator." width="360" height="362" />
