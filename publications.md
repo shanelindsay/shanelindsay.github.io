@@ -78,7 +78,7 @@ Terry, J., et al. (Under review). The fault in our STARS: International evidence
 
 Wibroe, J., & Lindsay, S. (Under review). No evidence that overnight sleep improves associative inference. *Manuscript under review*. [PsyArXiv](https://www.psyarxiv.org/preprint/836jh/v1), [Abstract](https://brain-body-cognition.github.io/papers/wibroe-2026-sleep-associative-inference/), [PDF](https://brain-body-cognition.github.io/papers/wibroe-2026-sleep-associative-inference/paper.pdf), [GitHub](https://github.com/brain-body-cognition/sleep-associative-inference), [Zenodo](https://doi.org/10.5281/zenodo.25009472)
 
-Richards, B., Skarratt, P., Holle, H., & Lindsay, S. (Under review). Stage 2 pre-registered report manuscript: The impact of oral and nasal breathing on visual search performance: A pre-registered replication and extension. *Manuscript under review*. [Abstract](https://brain-body-cognition.github.io/papers/richards-2026-oral-nasal-visual-search/), [OSF](https://osf.io/awu5q/)
+Richards, B., Skarratt, P., Holle, H., & Lindsay, S. (in press). The impact of oral and nasal breathing on visual search performance: A pre-registered replication and extension. *Attention, Perception, & Psychophysics*. [Abstract](https://brain-body-cognition.github.io/outputs/richards-2026-oral-nasal-visual-search/), [OSF](https://osf.io/awu5q/)
 
 ## Working papers & open web editions
 
